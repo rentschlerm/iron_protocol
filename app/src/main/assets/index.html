@@ -1,0 +1,873 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Iron Protocol</title>
+<style>
+:root{
+  --bg:#000;--panel:#111215;--panel2:#18191d;--line:#26282d;--txt:#f2f3f5;--mut:#8b8f98;
+  --g:#22e06b;--g2:#16a34a;--warn:#ffb020;--red:#ff4d4d;
+  --cond:"Roboto Condensed","Arial Narrow","sans-serif-condensed",system-ui,sans-serif;
+  --mono:"Roboto Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overscroll-behavior:none}
+body{user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+input{font:inherit;color:inherit}
+#app{position:fixed;inset:0;display:flex;flex-direction:column}
+#view{flex:1;overflow-y:auto;overflow-x:hidden;padding:0 0 24px;-webkit-overflow-scrolling:touch}
+.wrap{padding:0 16px}
+
+/* top bar */
+.top{display:flex;align-items:center;gap:10px;padding:18px 16px 10px;position:sticky;top:0;background:linear-gradient(#000 70%,rgba(0,0,0,0));z-index:5}
+.top h1{font-family:var(--cond);font-weight:800;letter-spacing:.14em;font-size:15px;flex:1}
+.top h1 b{color:var(--g)}
+.iconbtn{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--panel);border:1px solid var(--line)}
+.iconbtn svg{width:20px;height:20px}
+
+/* bottom nav */
+nav{display:flex;border-top:1px solid var(--line);background:#07080a;padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;padding:10px 0 12px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;color:var(--mut);letter-spacing:.06em;font-family:var(--cond);font-weight:700;text-transform:uppercase}
+nav button svg{width:22px;height:22px}
+nav button.on{color:var(--g)}
+nav.hide{display:none}
+
+/* hero */
+.hero{margin:4px 16px 16px;padding:18px;border-radius:18px;background:
+  linear-gradient(135deg,rgba(34,224,107,.16),rgba(34,224,107,0) 55%),var(--panel);border:1px solid var(--line);position:relative;overflow:hidden}
+.hero .k{font-family:var(--mono);font-size:10px;letter-spacing:.2em;color:var(--g)}
+.hero h2{font-family:var(--cond);font-size:27px;line-height:1.05;font-weight:800;margin:6px 0 6px;text-transform:uppercase}
+.hero p{color:var(--mut);font-size:13px;line-height:1.45}
+.chips{display:flex;gap:8px;margin-top:14px}
+.chip{flex:1;background:#0a0b0d;border:1px solid var(--line);border-radius:12px;padding:9px 10px}
+.chip .v{font-family:var(--cond);font-weight:800;font-size:20px}
+.chip .l{font-size:10px;color:var(--mut);letter-spacing:.08em;text-transform:uppercase;margin-top:1px}
+
+.sec{font-family:var(--mono);font-size:11px;color:var(--mut);letter-spacing:.18em;margin:20px 16px 10px;text-transform:uppercase}
+.ex{display:flex;gap:12px;align-items:center;margin:0 16px 10px;padding:10px 12px 10px 10px;border-radius:16px;background:var(--panel);border:1px solid var(--line);width:calc(100% - 32px);text-align:left}
+.ex .thumb{width:74px;height:54px;border-radius:10px;background:#1b1c20;flex:none;overflow:hidden;border:1px solid #2a2c31}
+.ex .thumb svg{width:100%;height:100%}
+.ex .n{font-family:var(--mono);color:var(--g);font-size:11px}
+.ex .t{font-weight:700;font-size:15px;line-height:1.2;margin:2px 0 3px}
+.ex .s{font-size:12px;color:var(--mut)}
+.ex .s b{color:var(--txt);font-weight:600}
+.ex .arrow{margin-left:auto;color:#555;flex:none}
+
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:16px;border-radius:16px;background:var(--g);color:#03130a;font-family:var(--cond);font-weight:800;font-size:18px;letter-spacing:.08em;text-transform:uppercase;box-shadow:0 0 24px rgba(34,224,107,.25)}
+.btn:active{transform:scale(.98)}
+.btn.ghost{background:var(--panel);color:var(--txt);border:1px solid var(--line);box-shadow:none}
+.btn.small{padding:11px;font-size:14px;border-radius:12px}
+.btn.danger{background:#2a0f10;color:#ff8080;border:1px solid #4a1a1c;box-shadow:none}
+.row{display:flex;gap:10px}
+
+/* HUD */
+.hud{position:relative;background:
+  radial-gradient(ellipse at 50% 60%,#2b2d33 0%,#18191d 55%,#0d0e10 100%);padding:14px 0 14px;overflow:hidden}
+.hud:before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);background-size:22px 22px;pointer-events:none}
+.bars{width:66%;margin:0 auto 10px;display:grid;grid-template-columns:auto 1fr;gap:6px 10px;align-items:center;position:relative}
+.bars .bl{font-family:var(--mono);font-size:9px;font-weight:700;letter-spacing:.06em;color:#d6d8dc;text-align:right;white-space:nowrap}
+.bars .bt{height:9px;border:1px solid #3a3d42;background:#0c0d0f;position:relative}
+.bars .bf{position:absolute;left:2px;top:2px;bottom:2px;background:var(--g);box-shadow:0 0 8px var(--g);transition:width .8s ease}
+.frame{position:relative;width:72%;margin:0 auto;aspect-ratio:16/9.6}
+.frame .fsvg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.frame .fig{position:absolute;inset:4% 3% 3% 3%;width:94%;height:93%}
+.frame .stats{position:absolute;right:6%;top:8%;font-family:var(--mono);font-size:9px;line-height:2.2;color:#e9ebee;letter-spacing:.05em}
+.frame .stats b{font-weight:800}
+.cap{display:table;margin:12px auto 0;background:#fff;color:#000;padding:3px 12px;font-size:14px;font-weight:500;position:relative;max-width:88%;text-align:center}
+.hud.big .frame{width:92%}
+.hud.big .bars{width:84%}
+.hud.big .frame .stats{font-size:10.5px}
+.hud.big .cap{font-size:16px}
+
+/* workout */
+.prog{display:flex;gap:4px;padding:0 16px 10px}
+.prog i{flex:1;height:4px;border-radius:2px;background:#24262b}
+.prog i.done{background:var(--g2)}
+.prog i.cur{background:var(--g);box-shadow:0 0 6px var(--g)}
+.card{margin:12px 16px 0;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px}
+.sethead{display:flex;align-items:baseline;justify-content:space-between}
+.sethead .a{font-family:var(--cond);font-weight:800;font-size:26px;letter-spacing:.02em}
+.sethead .a span{color:var(--mut);font-weight:700}
+.sethead .b{font-family:var(--mono);font-size:12px;color:var(--g)}
+.steppers{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.stp{background:#0b0c0e;border:1px solid var(--line);border-radius:14px;padding:8px 8px 10px;text-align:center}
+.stp .l{font-size:10px;letter-spacing:.14em;color:var(--mut);font-family:var(--mono);text-transform:uppercase}
+.stp .c{display:flex;align-items:center;justify-content:space-between;margin-top:4px}
+.stp .c button{width:40px;height:40px;border-radius:12px;background:var(--panel2);border:1px solid var(--line);font-size:22px;font-weight:700;line-height:1}
+.stp .c button:active{background:#22252b}
+.stp .v{font-family:var(--cond);font-weight:800;font-size:28px;min-width:60px}
+.stp .v small{font-size:13px;color:var(--mut);margin-left:2px}
+.hint{font-size:12.5px;color:var(--mut);line-height:1.45;margin:2px 0 12px}
+.hint b{color:var(--txt)}
+.hint .up{color:var(--g)}
+.done-sets{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+.ds{font-family:var(--mono);font-size:11px;padding:6px 8px;border-radius:9px;background:#0d1a12;border:1px solid #1d4a2c;color:#9ff0bd}
+.ds.todo{background:#0b0c0e;border-color:var(--line);color:#5b5f67}
+.linkrow{display:flex;justify-content:space-between;margin-top:12px}
+.link{font-size:13px;color:var(--mut);padding:6px 2px}
+.link.g{color:var(--g)}
+.cues{margin:12px 16px 0;background:var(--panel);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.cues summary{list-style:none;padding:14px;font-weight:700;font-size:14px;display:flex;justify-content:space-between;align-items:center}
+.cues summary::-webkit-details-marker{display:none}
+.cues summary span{font-family:var(--mono);font-size:10px;color:var(--g);letter-spacing:.14em}
+.cues ol{padding:0 16px 14px 34px;color:#c9ccd2;font-size:13.5px;line-height:1.55}
+.cues ol li{margin-bottom:5px}
+.cues .musc{padding:0 16px 14px;font-size:12px;color:var(--mut)}
+.cues .musc b{color:var(--g);font-weight:600}
+
+/* rest overlay */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.92);backdrop-filter:blur(6px);z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;animation:fade .2s}
+@keyframes fade{from{opacity:0}}
+.ring{position:relative;width:230px;height:230px}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring .tm{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.ring .tm .big{font-family:var(--cond);font-size:64px;font-weight:800;letter-spacing:.02em;font-variant-numeric:tabular-nums}
+.ring .tm .sm{font-family:var(--mono);font-size:11px;letter-spacing:.24em;color:var(--g)}
+.nextup{margin-top:22px;text-align:center}
+.nextup .k{font-family:var(--mono);font-size:10px;letter-spacing:.2em;color:var(--mut)}
+.nextup .t{font-family:var(--cond);font-weight:800;font-size:22px;margin-top:4px;text-transform:uppercase}
+.nextup .s{font-size:13px;color:var(--mut);margin-top:3px}
+.overlay .row{width:100%;max-width:340px;margin-top:26px}
+
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:60;display:flex;align-items:flex-end;animation:fade .15s}
+.sheet{width:100%;background:var(--panel);border-top:1px solid var(--line);border-radius:22px 22px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom))}
+.sheet h3{font-family:var(--cond);font-size:22px;font-weight:800;margin-bottom:6px}
+.sheet p{color:var(--mut);font-size:14px;line-height:1.45;margin-bottom:16px}
+.sheet .btn{margin-top:8px}
+
+/* finish */
+.trophy{width:96px;height:96px;margin:18px auto 8px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle,rgba(34,224,107,.3),rgba(34,224,107,0) 70%)}
+.center{text-align:center}
+.bigt{font-family:var(--cond);font-weight:800;font-size:30px;text-transform:uppercase}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:16px}
+.tbl{margin:0 16px;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--panel)}
+.tbl .r{display:flex;justify-content:space-between;gap:10px;padding:11px 14px;border-top:1px solid var(--line);font-size:13px}
+.tbl .r:first-child{border-top:0}
+.tbl .r .nm{font-weight:600}
+.tbl .r .sets{color:var(--mut);font-family:var(--mono);font-size:11px;text-align:right}
+
+/* history */
+.hist{margin:0 16px 10px;padding:14px;border-radius:16px;background:var(--panel);border:1px solid var(--line);width:calc(100% - 32px);text-align:left;display:block}
+.hist .d{font-weight:700;font-size:15px}
+.hist .m{font-size:12px;color:var(--mut);margin-top:3px;font-family:var(--mono)}
+.empty{margin:40px 24px;text-align:center;color:var(--mut);font-size:14px;line-height:1.5}
+
+/* settings */
+.set{display:flex;align-items:center;justify-content:space-between;margin:0 16px;padding:14px;background:var(--panel);border:1px solid var(--line);border-top:0}
+.set:first-of-type{border-top:1px solid var(--line);border-radius:16px 16px 0 0}
+.set.last{border-radius:0 0 16px 16px}
+.set .l{font-size:14.5px;font-weight:600}
+.set .l small{display:block;color:var(--mut);font-weight:400;font-size:12px;margin-top:2px}
+.seg{display:flex;background:#0b0c0e;border:1px solid var(--line);border-radius:10px;padding:3px}
+.seg button{padding:6px 11px;border-radius:7px;font-size:13px;color:var(--mut);font-weight:600}
+.seg button.on{background:var(--g);color:#03130a}
+.tog{width:50px;height:30px;border-radius:15px;background:#2a2c31;position:relative;transition:.2s}
+.tog:after{content:"";position:absolute;width:24px;height:24px;border-radius:50%;background:#fff;top:3px;left:3px;transition:.2s}
+.tog.on{background:var(--g)}
+.tog.on:after{left:23px}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#1d1f24;border:1px solid var(--line);padding:10px 16px;border-radius:12px;font-size:13px;z-index:80;animation:fade .2s}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="view"></div>
+  <nav id="nav">
+    <button data-go="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg>Workout</button>
+    <button data-go="history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2"/></svg>History</button>
+    <button data-go="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</button>
+  </nav>
+</div>
+
+<script>
+"use strict";
+/* ================================================================
+   THE PROGRAM — same order as the video
+   ================================================================ */
+const EX = [
+  {
+    name:"Lateral Lunge to Overhead Press", sets:3, reps:"8 / side", lo:8, hi:8, perSide:true, rest:120,
+    bars:[["CNS DEMAND",.9],["GRIP DRAIN",.03]],
+    muscles:"Quads, glutes, adductors, shoulders, core",
+    cues:["Hold one dumbbell at your shoulder, feet hip-width.",
+          "Step wide to the side, sit your hips back and bend that knee. Keep the other leg straight and both feet flat.",
+          "Drive off the bent leg back to standing.",
+          "Brace your core and press the dumbbell straight overhead. Lower it back to your shoulder.",
+          "Do all reps on one side, then switch hand and side."]
+  },
+  {
+    name:"Romanian Deadlift", sets:3, reps:"8-10", lo:8, hi:10, rest:120,
+    bars:[["POSTERIOR CHAIN",.92],["SPINE LOAD",.5]],
+    muscles:"Hamstrings, glutes, lower back, grip",
+    cues:["Stand tall with a dumbbell in each hand in front of your thighs.",
+          "Soften your knees, then push your hips straight back.",
+          "Slide the dumbbells down close to your legs, keeping your back flat and chest proud.",
+          "Stop when you feel a strong hamstring stretch (around mid-shin).",
+          "Squeeze your glutes and drive your hips forward to stand."]
+  },
+  {
+    name:"Side Lunge Gorilla Row", sets:3, reps:"8 / side", lo:8, hi:8, perSide:true, rest:120,
+    bars:[["BACK WIDTH",.84],["GRIP DRAIN",.45]],
+    muscles:"Lats, upper back, rear delts, glutes, adductors",
+    cues:["Take a wide stance with two dumbbells on the floor between your feet.",
+          "Shift into a side lunge and hinge forward so your back is flat.",
+          "Row one dumbbell up to your hip, elbow close, while the other stays planted.",
+          "Lower it with control, then row the other side.",
+          "Keep your hips square and don't twist your torso."]
+  },
+  {
+    name:"Incline Dumbbell Press", sets:3, reps:"8-10", lo:8, hi:10, rest:120,
+    bars:[["FRAME WIDTH",.88],["SPINE LOAD",.04]],
+    muscles:"Upper chest, front delts, triceps",
+    cues:["Set the bench to about 30-45°. Sit back with a dumbbell in each hand on your thighs.",
+          "Kick the dumbbells up to chest level as you lie back, shoulder blades pinched.",
+          "Press up and slightly in until your arms are almost straight.",
+          "Lower slowly until the dumbbells are beside your upper chest, elbows about 45° from your body.",
+          "Keep your feet planted and your lower back on the bench."]
+  },
+  {
+    name:"Dumbbell Pullover", sets:3, reps:"10-12", lo:10, hi:12, rest:120,
+    bars:[["LAT STRETCH",.9],["RIB CAGE EXPANSION",.62]],
+    muscles:"Lats, chest, serratus, triceps (long head)",
+    cues:["Lie on a bench, holding one dumbbell with both hands over your chest.",
+          "Keep a slight bend in your elbows and lock it there.",
+          "Lower the dumbbell in an arc behind your head until you feel a deep stretch through your lats.",
+          "Pull it back over your chest along the same arc.",
+          "Keep your ribs down and don't let your lower back arch."]
+  },
+  {
+    name:"Kneeling Dumbbell Core Halo", sets:3, reps:"10 / each side", lo:10, hi:10, perSide:true, rest:120,
+    bars:[["CORE CONTROL",.86],["SHOULDER MOBILITY",.72]],
+    muscles:"Core, obliques, shoulders, upper back",
+    cues:["Kneel tall with knees hip-width, glutes squeezed. Hold a light dumbbell by the ends at chest height.",
+          "Circle the dumbbell around your head, keeping it close to your head and neck.",
+          "Keep your ribs down: your hips and torso shouldn't move.",
+          "Do 10 circles one way, then 10 the other way.",
+          "Go light. This is about control, not load."]
+  }
+];
+
+/* ================================================================
+   ANIMATED FIGURE — 2D rig: forward kinematics legs, IK arms
+   ================================================================ */
+const LEN = {torso:46, upper:25, fore:23, thigh:36, shin:36, head:13};
+const GROUND = 168;
+const r2 = d => d*Math.PI/180;
+const ease = t => t<.5 ? 2*t*t : 1-Math.pow(-2*t+2,2)/2;
+
+// pose: {root:[x,y], torso:deg, legs:{L:[thigh,shin],R:[...]}, arms:{L:[dx,dy],R:[dx,dy]} | db:[dx,dy]}
+// angles: 0 = straight down, 90 = screen-right, 180 = up
+const ANIM = [
+  { // 1. Lateral lunge to overhead press — front view, DB in screen-left hand
+    view:"front", ground:true, anchor:"R", anchorX:150, hold:"L", dbOrient:"perp",
+    poles:{L:[-.5,1],R:[1,.35]},
+    poses:{
+      stand:{root:[120,100],torso:180,legs:{L:[-3,-3],R:[3,3]},arms:{L:[-4,-3],R:[5,46]}},
+      lunge:{root:[120,100],torso:192,legs:{L:[-50,12],R:[58,58]},arms:{L:[-4,-3],R:[8,45]}},
+      press:{root:[120,100],torso:180,legs:{L:[-3,-3],R:[3,3]},arms:{L:[-4,-44],R:[5,46]}}
+    },
+    seq:[["stand",650,250],["lunge",900,350],["stand",800,150],["press",650,350],["stand",650,300]]
+  },
+  { // 2. Romanian deadlift — side view facing right
+    view:"side", ground:true, anchor:"L", anchorX:122, hold:"both", dbOrient:"face",
+    poles:{L:[1,0],R:[1,0]},
+    poses:{
+      top:{root:[120,100],torso:180,legs:{L:[3,-2],R:[3,-2]},arms:{L:[3,46],R:[3,46]}},
+      bot:{root:[120,100],torso:122,legs:{L:[22,-3],R:[22,-3]},arms:{L:[0,47],R:[0,47]}}
+    },
+    seq:[["top",1000,350],["bot",1200,250]]
+  },
+  { // 3. Side lunge gorilla row — front view
+    view:"front", ground:true, anchor:"mid", anchorX:120, hold:"both", dbOrient:"perp",
+    poles:{L:[-.5,-1],R:[.5,-1]},
+    poses:{
+      base:{root:[120,100],torso:202,legs:{L:[-50,14],R:[58,58]},arms:{L:[0,46],R:[2,46]}},
+      rowL:{root:[120,100],torso:206,legs:{L:[-50,14],R:[58,58]},arms:{L:[-3,16],R:[2,46]}},
+      rowR:{root:[120,100],torso:198,legs:{L:[-50,14],R:[58,58]},arms:{L:[0,46],R:[3,16]}}
+    },
+    seq:[["base",550,200],["rowL",600,300],["base",600,200],["rowR",600,300]]
+  },
+  { // 4. Incline dumbbell press — side view on incline bench
+    view:"side", ground:false, hold:"both", dbOrient:"face", props:"incline",
+    poles:{L:[-.3,1],R:[-.3,1]},
+    poses:{
+      bot:{root:[104,126],torso:232,legs:{L:[80,4],R:[80,4]},arms:{L:[9,-7],R:[9,-7]}},
+      top:{root:[104,126],torso:232,legs:{L:[80,4],R:[80,4]},arms:{L:[3,-46],R:[3,-46]}}
+    },
+    seq:[["bot",1000,250],["top",800,350]]
+  },
+  { // 5. Dumbbell pullover — side view lying on flat bench
+    view:"side", ground:false, hold:"single", dbOrient:"face", props:"flat",
+    poles:{L:[.3,-1],R:[.3,-1]},
+    poses:{
+      top:{root:[156,120],torso:270,legs:{L:[70,0],R:[70,0]},db:[14,-44]},
+      mid:{root:[156,120],torso:270,legs:{L:[70,0],R:[70,0]},db:[-26,-36]},
+      str:{root:[156,120],torso:270,legs:{L:[70,0],R:[70,0]},db:[-44,-4]}
+    },
+    seq:[["top",700,300],["mid",650,0],["str",650,350],["mid",650,0]]
+  },
+  { // 6. Kneeling dumbbell core halo — front view
+    view:"front", ground:true, anchor:"mid", anchorX:120, hold:"single", dbOrient:"v", shin:.35,
+    poles:{L:[-1,.6],R:[1,.6]},
+    poses:{
+      f:{root:[120,100],torso:180,legs:{L:[-3,-86],R:[3,86]},db:[0,12]},
+      r:{root:[120,100],torso:177,legs:{L:[-3,-86],R:[3,86]},db:[25,-12]},
+      t:{root:[120,100],torso:180,legs:{L:[-3,-86],R:[3,86]},db:[0,-34]},
+      l:{root:[120,100],torso:183,legs:{L:[-3,-86],R:[3,86]},db:[-25,-12]}
+    },
+    seq:[["f",450,80],["r",420,0],["t",420,0],["l",420,0],["f",420,250],["l",420,0],["t",420,0],["r",420,0]]
+  }
+];
+
+function lerpAny(a,b,t){
+  if(typeof a==="number") return a+(b-a)*t;
+  if(Array.isArray(a)) return a.map((v,i)=>lerpAny(v,b[i],t));
+  const o={}; for(const k in a) o[k]=lerpAny(a[k],b[k],t); return o;
+}
+function poseAt(A, ms){
+  const total = A.seq.reduce((s,x)=>s+x[1]+x[2],0);
+  let t = ms % total;
+  for(let i=0;i<A.seq.length;i++){
+    const [name,mv,hd] = A.seq[i];
+    const prev = A.poses[A.seq[(i-1+A.seq.length)%A.seq.length][0]];
+    if(t < mv) return lerpAny(prev, A.poses[name], ease(t/mv));
+    t -= mv;
+    if(t < hd) return A.poses[name];
+    t -= hd;
+  }
+  return A.poses[A.seq[0][0]];
+}
+function ik(S,T,a,b,pole){
+  const dx=T[0]-S[0], dy=T[1]-S[1];
+  const d=Math.hypot(dx,dy)||.001;
+  const dc=Math.min(Math.max(d,Math.abs(a-b)+.5),a+b-.3);
+  const ux=dx/d, uy=dy/d;
+  const A=Math.acos(Math.max(-1,Math.min(1,(a*a+dc*dc-b*b)/(2*a*dc))));
+  let best=null, bs=-9;
+  for(const s of [1,-1]){
+    const c=Math.cos(s*A), si=Math.sin(s*A);
+    const rx=ux*c-uy*si, ry=ux*si+uy*c;
+    const sc=rx*pole[0]+ry*pole[1];
+    if(sc>bs){bs=sc; best=[S[0]+a*rx,S[1]+a*ry];}
+  }
+  return [best,[S[0]+ux*dc,S[1]+uy*dc]];
+}
+function solve(A,P){
+  const add=(p,v,k)=>[p[0]+v[0]*k,p[1]+v[1]*k];
+  const tr=r2(P.torso), dir=[Math.sin(tr),Math.cos(tr)], perp=[-dir[1],dir[0]];
+  const front=A.view==="front";
+  const pel=P.root.slice();
+  const neck=add(pel,dir,LEN.torso);
+  const head=add(neck,dir,LEN.head);
+  const sw=front?15:0, hw=front?8:0;
+  const sh={L:add(add(neck,perp,-sw),dir,-4), R:add(add(neck,perp,sw),dir,-4)};
+  const hip={L:add(pel,perp,-hw), R:add(pel,perp,hw)};
+  const shinK=A.shin||1, J={pel,neck,head,dir,perp,sh,hip,knee:{},foot:{},elb:{},hand:{}};
+  for(const s of ["L","R"]){
+    const [ta,sa]=P.legs[s];
+    J.knee[s]=add(hip[s],[Math.sin(r2(ta)),Math.cos(r2(ta))],LEN.thigh);
+    J.foot[s]=add(J.knee[s],[Math.sin(r2(sa)),Math.cos(r2(sa))],LEN.shin*shinK);
+  }
+  // arms
+  for(const s of ["L","R"]){
+    let T;
+    if(P.db){ const c=add(neck,P.db,1); T = front? [c[0]+(s==="L"?-5:5),c[1]] : c; }
+    else T=add(sh[s],P.arms[s],1);
+    const [e,h]=ik(sh[s],T,LEN.upper,LEN.fore,A.poles[s]);
+    J.elb[s]=e; J.hand[s]=h;
+  }
+  // grounding + anchoring (translate whole figure)
+  let dx=0, dy=0;
+  if(A.ground){
+    const low=Math.max(J.foot.L[1],J.foot.R[1],J.knee.L[1],J.knee.R[1]);
+    dy=GROUND-low-3;
+    if(A.anchor==="L") dx=A.anchorX-J.foot.L[0];
+    else if(A.anchor==="R") dx=A.anchorX-J.foot.R[0];
+    else if(A.anchor==="mid") dx=A.anchorX-(J.foot.L[0]+J.foot.R[0])/2;
+  }
+  if(dx||dy){
+    const mv=p=>{p[0]+=dx;p[1]+=dy;};
+    [J.pel,J.neck,J.head].forEach(mv);
+    for(const s of ["L","R"]) [J.sh[s],J.hip[s],J.knee[s],J.foot[s],J.elb[s],J.hand[s]].forEach(mv);
+  }
+  return J;
+}
+
+const SKIN="#d4d4d4", SKIN_FAR="#8f8f8f", SHORTS="#0e0e0e", HEAD="#0b0b0b", DBC="#262626";
+function dbSVG(x,y,angle,kind,far){
+  const c=far?"#1b1b1b":DBC, p=far?"#2c2c2c":"#3c3c3c";
+  if(kind==="face"){
+    let pts=""; for(let i=0;i<6;i++){const a=Math.PI/6+i*Math.PI/3; pts+=(x+7.5*Math.cos(a)).toFixed(1)+","+(y+7.5*Math.sin(a)).toFixed(1)+" ";}
+    return `<polygon points="${pts}" fill="${c}" stroke="${p}" stroke-width="1.6"/><circle cx="${x}" cy="${y}" r="2.2" fill="#555"/>`;
+  }
+  return `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${angle.toFixed(1)})">
+    <rect x="-9" y="-1.6" width="18" height="3.2" rx="1" fill="#4a4a4a"/>
+    <rect x="-14" y="-6" width="6" height="12" rx="1.6" fill="${c}" stroke="${p}" stroke-width="1"/>
+    <rect x="8" y="-6" width="6" height="12" rx="1.6" fill="${c}" stroke="${p}" stroke-width="1"/></g>`;
+}
+const ln=(a,b,w,c)=>`<line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`;
+const mix=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
+
+function figureSVG(A,J){
+  const front=A.view==="front";
+  let s="";
+  // floor shadow
+  if(A.ground){
+    const cx=(J.foot.L[0]+J.foot.R[0])/2, w=Math.abs(J.foot.L[0]-J.foot.R[0])/2+22;
+    s+=`<ellipse cx="${cx.toFixed(1)}" cy="${GROUND}" rx="${w.toFixed(1)}" ry="5" fill="rgba(0,0,0,.45)"/>`;
+  } else s+=`<ellipse cx="120" cy="${GROUND}" rx="80" ry="5" fill="rgba(0,0,0,.45)"/>`;
+  // props
+  if(A.props==="incline"){
+    const back=[-J.perp[0],-J.perp[1]];
+    const b1=[J.pel[0]+back[0]*10-6,J.pel[1]+back[1]*10], b2=[J.neck[0]+back[0]*10+J.dir[0]*8,J.neck[1]+back[1]*10+J.dir[1]*8];
+    const seat1=[J.pel[0]-12,J.pel[1]+10], seat2=[J.pel[0]+20,J.pel[1]+10];
+    s+=ln([seat1[0]+4,seat1[1]],[seat1[0]+4,GROUND],4,"#26272b")+ln([seat2[0]-4,seat2[1]],[seat2[0]-2,GROUND],4,"#26272b")+ln(mix(b1,b2,.6),[mix(b1,b2,.6)[0]+8,GROUND],4,"#26272b");
+    s+=ln([seat1[0]-14,GROUND],[seat2[0]+6,GROUND],4,"#26272b");
+    s+=ln(b1,b2,9,"#34363b")+ln(seat1,seat2,9,"#34363b");
+  } else if(A.props==="flat"){
+    const y=J.pel[1]+10, x1=J.neck[0]-10, x2=J.pel[0]+8;
+    s+=ln([x1+6,y],[x1+6,GROUND],4,"#26272b")+ln([x2-6,y],[x2-6,GROUND],4,"#26272b");
+    s+=ln([x1,y],[x2,y],9,"#34363b");
+  }
+  const leg=(side,col,far)=>{
+    const h=J.hip[side], k=J.knee[side], f=J.foot[side];
+    let o=ln(h,k,12,col)+ln(k,f,(A.shin?8:10),col);
+    o+=ln(h,mix(h,k,.5),15,far?"#080808":SHORTS);
+    const fx=front?0:4;
+    o+=`<ellipse cx="${(f[0]+fx).toFixed(1)}" cy="${(f[1]+1).toFixed(1)}" rx="${front?5.5:8}" ry="${A.shin?3.5:3.8}" fill="${far?"#9a9a9a":"#f4f4f4"}"/>`;
+    return o;
+  };
+  const arm=(side,col,far)=>ln(J.sh[side],J.elb[side],9,col)+ln(J.elb[side],J.hand[side],7.5,col)+`<circle cx="${J.hand[side][0].toFixed(1)}" cy="${J.hand[side][1].toFixed(1)}" r="3.6" fill="${col}"/>`;
+  const db=(side,far)=>{
+    const h=J.hand[side], e=J.elb[side];
+    const ang=Math.atan2(h[1]-e[1],h[0]-e[0])*180/Math.PI+90;
+    return dbSVG(h[0],h[1],ang,A.dbOrient,far);
+  };
+  const torso=()=>{
+    if(front){
+      const p=[J.sh.L,J.sh.R,J.hip.R,J.hip.L].map(q=>q[0].toFixed(1)+","+q[1].toFixed(1)).join(" ");
+      const lat1=mix(J.sh.L,J.hip.L,.35), lat2=mix(J.sh.R,J.hip.R,.35);
+      let o=`<polygon points="${p}" fill="${SKIN}" stroke="${SKIN}" stroke-width="9" stroke-linejoin="round"/>`;
+      o+=ln([lat1[0]-2,lat1[1]],[lat2[0]+2,lat2[1]],13,SKIN);
+      // subtle muscle lines
+      const c=mix(J.neck,J.pel,.18), c2=mix(J.neck,J.pel,.85);
+      o+=`<line x1="${c[0].toFixed(1)}" y1="${c[1].toFixed(1)}" x2="${c2[0].toFixed(1)}" y2="${c2[1].toFixed(1)}" stroke="#b5b5b5" stroke-width="1"/>`;
+      const pl=mix(J.sh.L,J.sh.R,.18), pr=mix(J.sh.L,J.sh.R,.82), pm=mix(J.neck,J.pel,.3);
+      o+=`<path d="M${pl[0].toFixed(1)} ${(pl[1]+9).toFixed(1)} Q${pm[0].toFixed(1)} ${(pm[1]+5).toFixed(1)} ${pr[0].toFixed(1)} ${(pr[1]+9).toFixed(1)}" stroke="#b0b0b0" stroke-width="1" fill="none"/>`;
+      o+=ln(mix(J.hip.L,J.hip.R,-.25),mix(J.hip.L,J.hip.R,1.25),13,SHORTS);
+      return o;
+    }
+    let o=ln(J.pel,J.neck,21,SKIN);
+    const chest=mix(J.pel,J.neck,.72);
+    o+=`<circle cx="${(chest[0]+J.perp[0]*3).toFixed(1)}" cy="${(chest[1]+J.perp[1]*3).toFixed(1)}" r="10" fill="${SKIN}"/>`;
+    o+=`<circle cx="${J.pel[0].toFixed(1)}" cy="${J.pel[1].toFixed(1)}" r="9" fill="${SHORTS}"/>`;
+    return o;
+  };
+  const head=()=>{
+    const nk=mix(J.neck,J.head,.5);
+    let o=ln(J.neck,nk,8,SKIN);
+    o+=`<circle cx="${J.head[0].toFixed(1)}" cy="${J.head[1].toFixed(1)}" r="10" fill="${HEAD}"/>`;
+    if(front){
+      for(const sx of [-3.6,3.6]) o+=`<ellipse cx="${(J.head[0]+sx).toFixed(1)}" cy="${(J.head[1]-.5).toFixed(1)}" rx="2.1" ry="1.1" fill="#fff"/>`;
+    } else {
+      const e=[J.head[0]+J.perp[0]*6.5,J.head[1]+J.perp[1]*6.5];
+      o+=`<ellipse cx="${e[0].toFixed(1)}" cy="${e[1].toFixed(1)}" rx="1.9" ry="1.1" fill="#fff"/>`;
+    }
+    return o;
+  };
+  if(front){
+    s+=leg("L",SKIN)+leg("R",SKIN)+torso();
+    if(A.hold==="single"){ const c=mix(J.hand.L,J.hand.R,.5); s+=dbSVG(c[0],c[1],0,A.dbOrient); }
+    s+=arm("L",SKIN)+arm("R",SKIN);
+    if(A.hold==="L"||A.hold==="both") s+=db("L");
+    if(A.hold==="R"||A.hold==="both") s+=db("R");
+    s+=head();
+  } else {
+    // far side (R) first, darker
+    s+=`<g transform="translate(-3 -2)">`+arm("R",SKIN_FAR,1)+(A.hold==="both"?db("R",1):"")+leg("R",SKIN_FAR,1)+`</g>`;
+    s+=torso()+leg("L",SKIN)+head();
+    if(A.hold==="single") s+=dbSVG(J.hand.L[0],J.hand.L[1],0,A.dbOrient);
+    s+=arm("L",SKIN);
+    if(A.hold==="both") s+=db("L");
+  }
+  return s;
+}
+
+// animation registry: every <svg data-anim="i"> in the view gets animated
+let rafId=0;
+function animateAll(){
+  cancelAnimationFrame(rafId);
+  const els=[...document.querySelectorAll("svg[data-anim]")];
+  if(!els.length) return;
+  const t0=performance.now();
+  const tick=now=>{
+    for(const el of els){
+      if(!el.isConnected) continue;
+      const A=ANIM[+el.dataset.anim];
+      const speed=+(el.dataset.speed||1);
+      el.innerHTML=figureSVG(A,solve(A,poseAt(A,(now-t0)*speed+(+el.dataset.off||0))));
+    }
+    rafId=requestAnimationFrame(tick);
+  };
+  rafId=requestAnimationFrame(tick);
+}
+
+/* ================================================================
+   STORAGE
+   ================================================================ */
+const store={
+  get(k,d){try{const v=localStorage.getItem("ip_"+k);return v?JSON.parse(v):d;}catch(e){return d;}},
+  set(k,v){try{localStorage.setItem("ip_"+k,JSON.stringify(v));}catch(e){}}
+};
+let settings=Object.assign({unit:"kg",sound:true,vib:true,rest:0},store.get("settings",{}));
+let history=store.get("history",[]);
+let active=store.get("active",null);
+const saveAll=()=>{store.set("settings",settings);store.set("history",history);store.set("active",active);};
+
+/* ================================================================
+   HELPERS
+   ================================================================ */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const fmtW=w=>(Math.round(w*10)/10)+"";
+const restSec=i=>settings.rest||EX[i].rest;
+const fmtT=s=>{s=Math.max(0,Math.ceil(s));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0");};
+const step=()=>settings.unit==="kg"?1:2.5;
+function toast(msg){const t=document.createElement("div");t.className="toast";t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),1800);}
+function vibrate(ms){ if(!settings.vib) return; try{ if(window.Android&&Android.vibrate) Android.vibrate(ms); else if(navigator.vibrate) navigator.vibrate(ms);}catch(e){} }
+let actx=null;
+function beep(freq=880,dur=.12,vol=.25){
+  if(!settings.sound) return;
+  try{
+    actx=actx||new (window.AudioContext||window.webkitAudioContext)();
+    if(actx.state==="suspended") actx.resume();
+    const o=actx.createOscillator(), g=actx.createGain();
+    o.type="square"; o.frequency.value=freq; g.gain.value=vol;
+    g.gain.exponentialRampToValueAtTime(.0001,actx.currentTime+dur);
+    o.connect(g).connect(actx.destination); o.start(); o.stop(actx.currentTime+dur);
+  }catch(e){}
+}
+document.addEventListener("pointerdown",()=>{ if(!actx&&settings.sound){ try{actx=new (window.AudioContext||window.webkitAudioContext)();}catch(e){} } },{once:true});
+
+function lastLogFor(i){
+  for(let h=history.length-1;h>=0;h--){ const l=history[h].log[i]; if(l&&l.length) return l; }
+  return null;
+}
+function suggestion(i){
+  const l=lastLogFor(i); if(!l) return null;
+  const E=EX[i], topW=Math.max(...l.map(x=>x.w));
+  const allTop=l.length>=E.sets && l.every(x=>x.r>=E.hi && x.w>=topW);
+  return {last:l, topW, up: allTop ? topW+step()*(settings.unit==="kg"?2:2) : null};
+}
+function volumeOf(log){ let v=0; log.forEach((sets,i)=>sets.forEach(s=>v+=s.w*s.r*(EX[i].perSide?2:1))); return Math.round(v); }
+function setsOf(log){ return log.reduce((a,s)=>a+s.length,0); }
+function streak(){
+  if(!history.length) return 0;
+  const days=new Set(history.map(h=>new Date(h.end).toDateString()));
+  // weekly streak: consecutive weeks (Mon-based) with >=1 workout, counting back from this week
+  const wk=d=>{const x=new Date(d);x.setHours(0,0,0,0);x.setDate(x.getDate()-((x.getDay()+6)%7));return x.getTime();};
+  const weeks=new Set(history.map(h=>wk(h.end)));
+  let w=wk(Date.now()), n=0;
+  if(!weeks.has(w)) w-=7*864e5;
+  while(weeks.has(w)){n++; w-=7*864e5;}
+  return n;
+}
+function ago(ts){
+  const d=Math.floor((Date.now()-ts)/864e5);
+  return d<=0?"Today":d===1?"Yesterday":d+" days ago";
+}
+
+/* ================================================================
+   HUD MARKUP
+   ================================================================ */
+function frameSVG(){
+  return `<svg class="fsvg" viewBox="0 0 320 192" preserveAspectRatio="none">
+    <defs><filter id="glow" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="1.6"/></filter></defs>
+    <g fill="none" stroke-linejoin="round">
+      <path d="M8 2 H318 V182 L308 190 H2 V112 L6 108 V40 L2 36 V8 Z" stroke="rgba(255,255,255,.55)" stroke-width="3" vector-effect="non-scaling-stroke" filter="url(#glow)"/>
+      <path d="M8 2 H318 V182 L308 190 H2 V112 L6 108 V40 L2 36 V8 Z" stroke="#f4f4f4" stroke-width="1.4" vector-effect="non-scaling-stroke"/>
+      <path d="M12 190 H40" stroke="#fff" stroke-width="2.5" vector-effect="non-scaling-stroke"/>
+    </g></svg>`;
+}
+function hudHTML(i,big,speed){
+  const E=EX[i];
+  return `<div class="hud ${big?"big":""}">
+    <div class="bars">${E.bars.map(b=>`<div class="bl">${b[0]}</div><div class="bt"><div class="bf" style="width:calc(${Math.round(b[1]*100)}% - 4px)"></div></div>`).join("")}</div>
+    <div class="frame">${frameSVG()}
+      <svg class="fig" viewBox="0 -2 240 180" data-anim="${i}" data-speed="${speed||1}"></svg>
+      <div class="stats">SETS <b>| ${E.sets}</b><br>REPS <b>| ${esc(E.reps)}</b><br>REST <b>| ${Math.round(restSec(i)/60*10)/10} min</b></div>
+    </div>
+    <div class="cap">${i+1}. ${esc(E.name)}</div>
+  </div>`;
+}
+function cuesHTML(i,open){
+  const E=EX[i];
+  return `<details class="cues" ${open?"open":""}><summary>How to do it <span>FORM CUES</span></summary>
+    <ol>${E.cues.map(c=>`<li>${esc(c)}</li>`).join("")}</ol>
+    <div class="musc"><b>Targets:</b> ${esc(E.muscles)}</div></details>`;
+}
+
+/* ================================================================
+   SCREENS
+   ================================================================ */
+let screen="home", screenArg=null;
+function go(s,arg){ screen=s; screenArg=arg; render(); $("#view").scrollTop=0; }
+
+function render(){
+  const v=$("#view");
+  $("#nav").classList.toggle("hide",["workout","preview","finish"].includes(screen));
+  document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.go===screen));
+  ({home:renderHome,preview:renderPreview,workout:renderWorkout,finish:renderFinish,history:renderHistory,session:renderSession,settings:renderSettings})[screen](v);
+  animateAll();
+}
+
+function renderHome(v){
+  const total=EX.reduce((a,e)=>a+e.sets,0);
+  const last=history[history.length-1];
+  v.innerHTML=`
+  <div class="top"><h1>IRON <b>PROTOCOL</b></h1></div>
+  <div class="hero">
+    <div class="k">// FULL-BODY DUMBBELL</div>
+    <h2>Real-life<br>physique protocol</h2>
+    <p>6 moves · ${total} sets · about ${Math.round(EX.reduce((a,e)=>a+e.sets*(restSec(EX.indexOf(e))+45),0)/60)} min. Do the exercises in this order, rest ${fmtT(restSec(0))} between sets.</p>
+    <div class="chips">
+      <div class="chip"><div class="v">${history.length}</div><div class="l">Workouts</div></div>
+      <div class="chip"><div class="v">${streak()}<small style="font-size:12px;color:var(--mut)"> wk</small></div><div class="l">Streak</div></div>
+      <div class="chip"><div class="v" style="font-size:${last?15:20}px;line-height:1.55">${last?ago(last.end):"—"}</div><div class="l">Last</div></div>
+    </div>
+  </div>
+  ${active?`<div class="wrap" style="margin-bottom:6px"><button class="btn" id="resume">▶ Resume workout · ${active.ex+1}/6</button></div>`:""}
+  <div class="sec">The workout · in order</div>
+  ${EX.map((e,i)=>{const sg=suggestion(i);return `
+    <button class="ex" data-prev="${i}">
+      <div class="thumb"><svg viewBox="0 -2 240 180" data-anim="${i}" data-speed=".8"></svg></div>
+      <div><div class="n">0${i+1}</div><div class="t">${esc(e.name)}</div>
+      <div class="s"><b>${e.sets} × ${esc(e.reps)}</b> · rest ${fmtT(restSec(i))}${sg?` · last ${fmtW(sg.topW)} ${settings.unit}`:""}</div></div>
+      <svg class="arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M9 6l6 6-6 6"/></svg>
+    </button>`;}).join("")}
+  <div class="wrap" style="margin-top:14px">${active
+     ?`<button class="btn ghost" id="restart">Start over</button>`
+     :`<button class="btn" id="start">Start workout</button>`}</div>`;
+  v.querySelectorAll("[data-prev]").forEach(b=>b.onclick=()=>go("preview",+b.dataset.prev));
+  const st=$("#start"); if(st) st.onclick=startWorkout;
+  const rs=$("#resume"); if(rs) rs.onclick=()=>go("workout");
+  const rt=$("#restart"); if(rt) rt.onclick=()=>confirmSheet("Start over?","Your current workout progress will be discarded.","Start over",()=>{active=null;startWorkout();});
+}
+
+function renderPreview(v){
+  const i=screenArg, E=EX[i];
+  v.innerHTML=`
+  <div class="top"><button class="iconbtn" id="back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M15 6l-6 6 6 6"/></svg></button>
+    <h1>EXERCISE <b>${i+1}/6</b></h1>
+    <button class="iconbtn" id="pv" ${i===0?"disabled style='opacity:.3'":""}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M15 6l-6 6 6 6"/></svg></button>
+    <button class="iconbtn" id="nx" ${i===5?"disabled style='opacity:.3'":""}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M9 6l6 6-6 6"/></svg></button></div>
+  ${hudHTML(i,true)}
+  ${cuesHTML(i,true)}
+  <div class="wrap" style="margin-top:16px"><button class="btn" id="go">${active?"Back to workout":"Start workout"}</button></div>`;
+  $("#back").onclick=()=>go("home");
+  $("#pv").onclick=()=>{ if(i>0) go("preview",i-1); };
+  $("#nx").onclick=()=>{ if(i<5) go("preview",i+1); };
+  $("#go").onclick=()=>active?go("workout"):startWorkout();
+}
+
+function startWorkout(){
+  active={start:Date.now(),ex:0,set:0,log:EX.map(()=>[]),restEnd:0,restTotal:0,w:{},r:{}};
+  saveAll(); go("workout");
+}
+function curW(i){
+  if(active.w[i]!=null) return active.w[i];
+  const sg=suggestion(i);
+  if(sg) return sg.up||sg.topW;
+  return settings.unit==="kg"?5:10;
+}
+function curR(i){ return active.r[i]!=null?active.r[i]:EX[i].hi; }
+
+function renderWorkout(v){
+  if(!active){go("home");return;}
+  const i=active.ex, E=EX[i], s=active.set;
+  const sg=suggestion(i);
+  const done=active.log[i];
+  v.innerHTML=`
+  <div class="top"><button class="iconbtn" id="end"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <h1>EXERCISE <b>${i+1}/6</b></h1><span style="font-family:var(--mono);font-size:12px;color:var(--mut)" id="elapsed"></span></div>
+  <div class="prog">${EX.map((_,k)=>`<i class="${k<i?"done":k===i?"cur":""}"></i>`).join("")}</div>
+  ${hudHTML(i,true)}
+  <div class="card">
+    <div class="sethead"><div class="a">SET ${s+1} <span>/ ${E.sets}</span></div><div class="b">TARGET ${esc(E.reps)}</div></div>
+    <div class="steppers">
+      <div class="stp"><div class="l">Weight (${settings.unit})${E.perSide&&i!==5?"":""}</div><div class="c"><button data-d="w-">−</button><div class="v" id="wv">${fmtW(curW(i))}</div><button data-d="w+">+</button></div></div>
+      <div class="stp"><div class="l">Reps${E.perSide?" / side":""}</div><div class="c"><button data-d="r-">−</button><div class="v" id="rv">${curR(i)}</div><button data-d="r+">+</button></div></div>
+    </div>
+    <div class="hint">${sg?`Last time: <b>${sg.last.map(x=>fmtW(x.w)+"×"+x.r).join(", ")}</b>${sg.up?`<br><span class="up">▲ You hit the top of the range. Go for ${fmtW(sg.up)} ${settings.unit} today.</span>`:""}`
+      :`First time logging this one. Pick a weight you can do for ${esc(E.reps)} with 1–2 reps left in the tank.`}</div>
+    <button class="btn" id="done">✓ Set done</button>
+    <div class="done-sets">${Array.from({length:E.sets},(_,k)=>done[k]?`<span class="ds">S${k+1} ${fmtW(done[k].w)}×${done[k].r}</span>`:`<span class="ds todo">S${k+1} —</span>`).join("")}</div>
+    <div class="linkrow">
+      <button class="link" id="undo" ${!done.length&&!(i>0)?"style='visibility:hidden'":""}>↶ Undo last set</button>
+      <button class="link g" id="skip">${i<5?"Skip exercise →":"Finish workout →"}</button>
+    </div>
+  </div>
+  ${cuesHTML(i,false)}`;
+  v.querySelectorAll("[data-d]").forEach(b=>b.onclick=()=>{
+    const d=b.dataset.d;
+    if(d[0]==="w"){ active.w[i]=Math.max(0,Math.round((curW(i)+(d[1]==="+"?step():-step()))*10)/10); $("#wv").textContent=fmtW(active.w[i]); }
+    else { active.r[i]=Math.max(0,curR(i)+(d[1]==="+"?1:-1)); $("#rv").textContent=active.r[i]; }
+    saveAll(); vibrate(8);
+  });
+  $("#done").onclick=setDone;
+  $("#undo").onclick=undoSet;
+  $("#skip").onclick=()=>{
+    if(i<5){ active.ex++; active.set=0; saveAll(); render(); }
+    else finishWorkout();
+  };
+  $("#end").onclick=()=>confirmSheet("End workout?","Save what you've done so far, or discard this session.","Save & finish",finishWorkout,"Discard",()=>{active=null;saveAll();go("home");});
+  tickElapsed();
+  if(active.restEnd>Date.now()) showRest();
+}
+let elapsedTimer=0;
+function tickElapsed(){
+  clearInterval(elapsedTimer);
+  const f=()=>{const e=$("#elapsed"); if(!e||!active){clearInterval(elapsedTimer);return;} e.textContent=fmtT((Date.now()-active.start)/1000);};
+  f(); elapsedTimer=setInterval(f,1000);
+}
+function setDone(){
+  const i=active.ex, E=EX[i];
+  active.log[i].push({w:curW(i),r:curR(i)});
+  active.w[i]=curW(i);
+  vibrate(30); beep(660,.08,.15);
+  active.set++;
+  let msg;
+  if(active.set>=E.sets){
+    if(i===5){ finishWorkout(); return; }
+    active.ex++; active.set=0;
+    msg={k:"UP NEXT",t:(active.ex+1)+". "+EX[active.ex].name,s:EX[active.ex].sets+" × "+EX[active.ex].reps};
+  } else msg={k:"UP NEXT",t:"Set "+(active.set+1)+" of "+E.sets,s:E.name};
+  active.restTotal=restSec(i); active.restEnd=Date.now()+active.restTotal*1000; active.restMsg=msg;
+  saveAll(); render();
+}
+function undoSet(){
+  let i=active.ex;
+  if(!active.log[i].length && i>0){ i--; }
+  if(!active.log[i].length) return;
+  active.log[i].pop(); active.ex=i; active.set=active.log[i].length; active.restEnd=0;
+  saveAll(); render(); toast("Last set removed");
+}
+
+let restTimer=0;
+function showRest(){
+  closeOverlay();
+  const o=document.createElement("div"); o.className="overlay"; o.id="rest";
+  const C=2*Math.PI*104, m=active.restMsg||{k:"",t:"",s:""};
+  o.innerHTML=`<div class="ring"><svg viewBox="0 0 230 230"><circle cx="115" cy="115" r="104" fill="none" stroke="#1d1f24" stroke-width="10"/>
+    <circle id="arc" cx="115" cy="115" r="104" fill="none" stroke="var(--g)" stroke-width="10" stroke-linecap="round" stroke-dasharray="${C}" style="filter:drop-shadow(0 0 6px #22e06b)"/></svg>
+    <div class="tm"><div class="sm">REST</div><div class="big" id="rt">0:00</div></div></div>
+    <div class="nextup"><div class="k">${m.k}</div><div class="t">${esc(m.t)}</div><div class="s">${esc(m.s)}</div></div>
+    <div class="row"><button class="btn ghost small" id="p15">+15s</button><button class="btn small" id="skipr">Skip rest</button></div>`;
+  document.body.appendChild(o);
+  let lastSec=-1;
+  const f=()=>{
+    const left=(active.restEnd-Date.now())/1000;
+    const rt=$("#rt"), arc=$("#arc"); if(!rt){clearInterval(restTimer);return;}
+    rt.textContent=fmtT(left);
+    arc.style.strokeDashoffset=C*(1-Math.max(0,left)/active.restTotal);
+    const sec=Math.ceil(left);
+    if(sec!==lastSec){ if(sec<=3&&sec>0){beep(880,.09,.2);vibrate(40);} lastSec=sec; }
+    if(left<=0){ beep(1320,.45,.3); vibrate(500); endRest(); }
+  };
+  f(); clearInterval(restTimer); restTimer=setInterval(f,200);
+  $("#p15").onclick=()=>{active.restEnd+=15000; active.restTotal+=15; saveAll(); f();};
+  $("#skipr").onclick=endRest;
+}
+function endRest(){ clearInterval(restTimer); if(active){active.restEnd=0; saveAll();} closeOverlay(); }
+function closeOverlay(){ const o=$("#rest"); if(o) o.remove(); }
+
+function finishWorkout(){
+  clearInterval(restTimer); closeOverlay();
+  if(!active) return go("home");
+  if(!setsOf(active.log)){ active=null; saveAll(); toast("Nothing logged — session discarded"); return go("home"); }
+  const h={start:active.start,end:Date.now(),log:active.log,unit:settings.unit};
+  history.push(h); active=null; saveAll();
+  go("finish",history.length-1);
+}
+function sessionTable(h){
+  return `<div class="tbl">${EX.map((e,i)=>`<div class="r"><div class="nm">${i+1}. ${esc(e.name)}</div><div class="sets">${(h.log[i]||[]).length?h.log[i].map(x=>fmtW(x.w)+"×"+x.r).join("<br>"):"skipped"}</div></div>`).join("")}</div>`;
+}
+function renderFinish(v){
+  const h=history[screenArg];
+  v.innerHTML=`
+  <div class="trophy"><svg width="54" height="54" viewBox="0 0 24 24" fill="none" stroke="#22e06b" stroke-width="2" stroke-linecap="round"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg></div>
+  <div class="center"><div class="bigt">Protocol complete</div><div style="color:var(--mut);font-size:14px;margin-top:4px">Workout #${history.length} logged.</div></div>
+  <div class="grid3">
+    <div class="chip"><div class="v">${fmtT((h.end-h.start)/1000)}</div><div class="l">Time</div></div>
+    <div class="chip"><div class="v">${setsOf(h.log)}</div><div class="l">Sets</div></div>
+    <div class="chip"><div class="v">${volumeOf(h.log).toLocaleString()}</div><div class="l">Volume ${h.unit}</div></div>
+  </div>
+  ${sessionTable(h)}
+  <div class="wrap" style="margin-top:16px"><button class="btn" id="home">Done</button></div>`;
+  $("#home").onclick=()=>go("home");
+}
+function renderHistory(v){
+  v.innerHTML=`<div class="top"><h1>HISTORY</h1></div>
+  ${history.length?history.slice().reverse().map((h,k)=>{const idx=history.length-1-k;const d=new Date(h.end);
+    return `<button class="hist" data-h="${idx}"><div class="d">${d.toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric"})} · ${d.toLocaleTimeString(undefined,{hour:"numeric",minute:"2-digit"})}</div>
+    <div class="m">${fmtT((h.end-h.start)/1000)} · ${setsOf(h.log)} sets · ${volumeOf(h.log).toLocaleString()} ${h.unit}</div></button>`;}).join("")
+  :`<div class="empty">No workouts yet.<br>Finish your first session and it'll show up here.</div>`}`;
+  v.querySelectorAll("[data-h]").forEach(b=>b.onclick=()=>go("session",+b.dataset.h));
+}
+function renderSession(v){
+  const h=history[screenArg], d=new Date(h.end);
+  v.innerHTML=`<div class="top"><button class="iconbtn" id="back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M15 6l-6 6 6 6"/></svg></button><h1>${d.toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"})}</h1></div>
+  <div class="grid3" style="margin-top:4px">
+    <div class="chip"><div class="v">${fmtT((h.end-h.start)/1000)}</div><div class="l">Time</div></div>
+    <div class="chip"><div class="v">${setsOf(h.log)}</div><div class="l">Sets</div></div>
+    <div class="chip"><div class="v">${volumeOf(h.log).toLocaleString()}</div><div class="l">Volume ${h.unit}</div></div>
+  </div>
+  ${sessionTable(h)}
+  <div class="wrap" style="margin-top:16px"><button class="btn danger" id="del">Delete this workout</button></div>`;
+  $("#back").onclick=()=>go("history");
+  $("#del").onclick=()=>confirmSheet("Delete workout?","This can't be undone.","Delete",()=>{history.splice(screenArg,1);saveAll();go("history");});
+}
+function renderSettings(v){
+  const restOpts=[[0,"Program"],[60,"1:00"],[90,"1:30"],[120,"2:00"],[180,"3:00"]];
+  v.innerHTML=`<div class="top"><h1>SETTINGS</h1></div>
+  <div class="set"><div class="l">Units</div><div class="seg">${["kg","lb"].map(u=>`<button data-unit="${u}" class="${settings.unit===u?"on":""}">${u}</button>`).join("")}</div></div>
+  <div class="set"><div class="l">Rest between sets<small>Program default is 2:00</small></div></div>
+  <div class="set" style="padding-top:0"><div class="seg" style="width:100%;justify-content:space-between">${restOpts.map(o=>`<button data-rest="${o[0]}" class="${settings.rest===o[0]?"on":""}">${o[1]}</button>`).join("")}</div></div>
+  <div class="set"><div class="l">Sound<small>Countdown beeps at the end of rest</small></div><button class="tog ${settings.sound?"on":""}" data-tog="sound"></button></div>
+  <div class="set last"><div class="l">Vibration</div><button class="tog ${settings.vib?"on":""}" data-tog="vib"></button></div>
+  <div class="wrap" style="margin-top:24px"><button class="btn danger" id="reset">Erase all data</button></div>
+  <div class="empty" style="margin-top:18px;font-size:12px">Iron Protocol · Train smart. Stop any exercise that causes pain.</div>`;
+  v.querySelectorAll("[data-unit]").forEach(b=>b.onclick=()=>{settings.unit=b.dataset.unit;saveAll();render();});
+  v.querySelectorAll("[data-rest]").forEach(b=>b.onclick=()=>{settings.rest=+b.dataset.rest;saveAll();render();});
+  v.querySelectorAll("[data-tog]").forEach(b=>b.onclick=()=>{settings[b.dataset.tog]=!settings[b.dataset.tog];saveAll();render();});
+  $("#reset").onclick=()=>confirmSheet("Erase everything?","All workout history and settings will be deleted.","Erase",()=>{history=[];active=null;settings={unit:"kg",sound:true,vib:true,rest:0};saveAll();go("home");});
+}
+function confirmSheet(title,text,okLabel,ok,altLabel,alt){
+  const m=document.createElement("div"); m.className="modal";
+  m.innerHTML=`<div class="sheet"><h3>${esc(title)}</h3><p>${esc(text)}</p>
+    <button class="btn" id="mok">${esc(okLabel)}</button>
+    ${altLabel?`<button class="btn danger" id="malt">${esc(altLabel)}</button>`:""}
+    <button class="btn ghost" id="mcancel">Cancel</button></div>`;
+  document.body.appendChild(m);
+  const close=()=>m.remove();
+  m.onclick=e=>{if(e.target===m) close();};
+  m.querySelector("#mok").onclick=()=>{close();ok();};
+  if(altLabel) m.querySelector("#malt").onclick=()=>{close();alt();};
+  m.querySelector("#mcancel").onclick=close;
+}
+
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>go(b.dataset.go));
+// Android back button: returns true if handled, false to let the app close
+window.handleBack=function(){
+  const m=document.querySelector(".modal"); if(m){ m.remove(); return true; }
+  if(screen==="preview"){ go(active?"workout":"home"); return true; }
+  if(screen==="session"){ go("history"); return true; }
+  if(screen!=="home"){ go("home"); return true; }
+  return false;
+};
+document.addEventListener("visibilitychange",()=>{ if(!document.hidden && screen==="workout" && active && active.restEnd && active.restEnd<=Date.now()){ endRest(); } });
+go(active?"workout":"home");
+</script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="iron_bg">#000000</color>
+    <style name="IronTheme" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/iron_bg</item>
+        <item name="android:statusBarColor">@color/iron_bg</item>
+        <item name="android:navigationBarColor">#07080A</item>
+    </style>
+</resources>

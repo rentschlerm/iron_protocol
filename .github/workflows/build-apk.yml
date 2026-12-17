@@ -1,0 +1,46 @@
+name: Build APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Build signed APK
+        run: gradle assembleRelease --no-daemon -PversionCode=${{ github.run_number }}
+
+      - name: Rename APK
+        run: cp app/build/outputs/apk/release/app-release.apk iron-protocol.apk
+
+      - name: Publish to the "latest" release (direct download link)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: Iron Protocol (latest build)
+          make_latest: true
+          files: iron-protocol.apk
+          body: |
+            Direct download: https://github.com/${{ github.repository }}/releases/latest/download/iron-protocol.apk
+            Build ${{ github.run_number }} from commit ${{ github.sha }}.
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: iron-protocol-apk
+          path: iron-protocol.apk

@@ -1,0 +1,40 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'com.rentschler.ironprotocol'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'com.rentschler.ironprotocol'
+        minSdk 24
+        targetSdk 34
+        // CI passes the run number so every new APK installs over the old one
+        versionCode((project.findProperty('versionCode') ?: '1') as int)
+        versionName "1.0.${project.findProperty('versionCode') ?: '1'}"
+    }
+
+    signingConfigs {
+        release {
+            storeFile file('ironprotocol.keystore')
+            storePassword 'iron1234'
+            keyAlias 'iron'
+            keyPassword 'iron1234'
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'androidx.webkit:webkit:1.11.0'
+}
