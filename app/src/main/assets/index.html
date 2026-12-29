@@ -167,6 +167,11 @@ nav.hide{display:none}
 .tog:after{content:"";position:absolute;width:24px;height:24px;border-radius:50%;background:#fff;top:3px;left:3px;transition:.2s}
 .tog.on{background:var(--g)}
 .tog.on:after{left:23px}
+.seg.pick button{flex:1;padding:10px 8px}
+.days{display:flex;gap:6px;margin-top:12px}
+.days span{flex:1;text-align:center;padding:7px 0;border-radius:8px;border:1px solid var(--line);color:var(--mut);font-family:var(--mono);font-size:12px}
+.days span.on{background:rgba(34,224,107,.14);border-color:var(--g);color:var(--g);font-weight:700}
+.days span.now{box-shadow:0 0 0 2px #f4f4f4}
 .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#1d1f24;border:1px solid var(--line);padding:10px 16px;border-radius:12px;font-size:13px;z-index:80;animation:fade .2s}
 </style>
 </head>
@@ -185,7 +190,7 @@ nav.hide{display:none}
 /* ================================================================
    THE PROGRAM — same order as the video
    ================================================================ */
-const EX = [
+const EX_DUMBBELL = [
   {
     name:"Lateral Lunge to Overhead Press", sets:3, reps:"8 / side", lo:8, hi:8, perSide:true, rest:120,
     bars:[["CNS DEMAND",.9],["GRIP DRAIN",.03]],
@@ -247,6 +252,64 @@ const EX = [
           "Go light. This is about control, not load."]
   }
 ];
+
+/* No-equipment circuit (Kali reel). Level 2 = the reel's step-up: +2 reps, 30 s plank, 4th day. */
+const EX_HOME = lvl => {
+  const up=lvl===2, n=b=>b+(up?2:0), hold=up?30:20;
+  return [
+    {
+      name:"Bodyweight Squat", sets:3, reps:""+n(10), lo:n(10), hi:n(10), rest:60, anim:6,
+      bars:[["LEG DRIVE",.85],["CORE CONTROL",.4]],
+      muscles:"Quads, glutes, hamstrings, core",
+      cues:["Stand with feet about shoulder-width, arms straight out in front.",
+            "Sit your hips back and down like you're reaching for a chair.",
+            "Keep your heels flat, chest up and knees in line with your toes.",
+            "Go down until your thighs are about level with the floor, or as low as feels good.",
+            "Push through your whole foot to stand tall."]
+    },
+    {
+      name:"Push-Up", sets:3, reps:""+n(8), lo:n(8), hi:n(8), rest:60, anim:7,
+      bars:[["CHEST LOAD",.86],["CORE CONTROL",.6]],
+      muscles:"Chest, front delts, triceps, core",
+      cues:["Hands just wider than your shoulders, body in one straight line from head to heels.",
+            "Squeeze your glutes and brace your core so your hips don't sag.",
+            "Lower your chest close to the floor, elbows about 45° from your body.",
+            "Push the floor away until your arms are straight.",
+            "Too hard? Drop your knees to the floor and finish the reps that way."]
+    },
+    {
+      name:"Glute Bridge", sets:3, reps:""+n(12), lo:n(12), hi:n(12), rest:60, anim:8,
+      bars:[["POSTERIOR CHAIN",.82],["SPINE LOAD",.08]],
+      muscles:"Glutes, hamstrings, lower back, core",
+      cues:["Lie on your back with knees bent, feet flat and arms by your sides.",
+            "Press through your heels and lift your hips.",
+            "Stop when your shoulders, hips and knees make a straight line.",
+            "Squeeze your glutes for a moment at the top.",
+            "Lower slowly. Don't over-arch your lower back."]
+    },
+    {
+      name:"Forearm Plank", sets:3, reps:hold+" s", lo:hold, hi:hold, timed:true, rest:60, anim:9,
+      bars:[["CORE CONTROL",.92],["SHOULDER LOAD",.45]],
+      muscles:"Abs, obliques, shoulders, glutes",
+      cues:["Rest on your forearms with elbows right under your shoulders.",
+            "Step your feet back so your body is one straight line.",
+            "Squeeze your glutes and pull your belly button in.",
+            "Keep breathing and look at the floor, neck relaxed.",
+            "If your hips start to drop, stop the hold there."]
+    }
+  ];
+};
+
+const ROUTINES = {
+  dumbbell:{id:"dumbbell",tab:"Dumbbell",kick:"// FULL-BODY DUMBBELL",title:"Real-life<br>physique protocol",ex:()=>EX_DUMBBELL},
+  home:{id:"home",tab:"No equipment",kick:"// NO EQUIPMENT · AT HOME",title:"30-day<br>home circuit",ex:EX_HOME,
+        circuit:true,bodyweight:true,levels:true,days:l=>l===2?[1,3,5,6]:[1,3,5]}
+};
+let RT=ROUTINES.dumbbell, EX=EX_DUMBBELL;          // routine currently on screen
+const routineOf=o=>ROUTINES[o&&o.routine]||ROUTINES.dumbbell;   // old sessions have no routine field
+const exOf=o=>routineOf(o).ex((o&&o.level)||1);
+function useRoutine(o){ RT=routineOf(o); EX=exOf(o); }
+const animOf=i=>EX[i].anim!=null?EX[i].anim:i;
 
 /* ================================================================
    ANIMATED FIGURE — 2D rig: forward kinematics legs, IK arms
@@ -317,6 +380,42 @@ const ANIM = [
       l:{root:[120,100],torso:183,legs:{L:[-3,-86],R:[3,86]},db:[-25,-12]}
     },
     seq:[["f",450,80],["r",420,0],["t",420,0],["l",420,0],["f",420,250],["l",420,0],["t",420,0],["r",420,0]]
+  },
+  { // 7. Bodyweight squat — side view, arms reaching forward
+    view:"side", ground:true, anchor:"L", anchorX:122, hold:"none", props:"mat", shadow:[126,42],
+    poles:{L:[0,1],R:[0,1]},
+    poses:{
+      top:{root:[120,100],torso:180,legs:{L:[3,-2],R:[3,-2]},arms:{L:[46,2],R:[46,2]}},
+      bot:{root:[120,100],torso:152,legs:{L:[82,-22],R:[82,-22]},arms:{L:[46,-2],R:[46,-2]}}
+    },
+    seq:[["top",750,250],["bot",950,200]]
+  },
+  { // 8. Push-up — side view, hands and toes pinned to the floor
+    view:"side", ground:true, anchor:"L", anchorX:50, hold:"none", props:"mat", shadow:[110,86],
+    poles:{L:[-1,-.4],R:[-1,-.4]},
+    poses:{
+      top:{root:[117,138],torso:112,legs:{L:[-68,-68],R:[-68,-68]},hands:[158,165]},
+      bot:{root:[121,154],torso:98,legs:{L:[-82,-82],R:[-82,-82]},hands:[158,165]}
+    },
+    seq:[["top",700,250],["bot",900,150]]
+  },
+  { // 9. Glute bridge — side view, shoulders and feet stay down
+    view:"side", ground:true, anchor:"L", anchorX:164, hold:"none", props:"mat", shadow:[118,86],
+    poles:{L:[0,-1],R:[0,-1]},
+    poses:{
+      bot:{root:[126,156],torso:270,head:270,legs:{L:[133.6,20],R:[133.6,20]},hands:[127,163]},
+      top:{root:[120.6,134.4],torso:298,head:270,legs:{L:[97.3,12.3],R:[97.3,12.3]},hands:[127,163]}
+    },
+    seq:[["bot",900,200],["top",800,500]]
+  },
+  { // 10. Forearm plank — side view hold, slight breathing
+    view:"side", ground:true, anchor:"L", anchorX:50, hold:"none", props:"mat", shadow:[118,86],
+    poles:{L:[-.7,1],R:[-.7,1]},
+    poses:{
+      a:{root:[120,150],torso:102,legs:{L:[-78,-78],R:[-78,-78]},hands:[186,165]},
+      b:{root:[120,149],torso:101,legs:{L:[-77,-77],R:[-77,-77]},hands:[186,165]}
+    },
+    seq:[["a",1400,200],["b",1400,200]]
   }
 ];
 
@@ -359,7 +458,8 @@ function solve(A,P){
   const front=A.view==="front";
   const pel=P.root.slice();
   const neck=add(pel,dir,LEN.torso);
-  const head=add(neck,dir,LEN.head);
+  const hd=P.head!=null?r2(P.head):tr;
+  const head=add(neck,[Math.sin(hd),Math.cos(hd)],LEN.head);
   const sw=front?15:0, hw=front?8:0;
   const sh={L:add(add(neck,perp,-sw),dir,-4), R:add(add(neck,perp,sw),dir,-4)};
   const hip={L:add(pel,perp,-hw), R:add(pel,perp,hw)};
@@ -369,14 +469,6 @@ function solve(A,P){
     J.knee[s]=add(hip[s],[Math.sin(r2(ta)),Math.cos(r2(ta))],LEN.thigh);
     J.foot[s]=add(J.knee[s],[Math.sin(r2(sa)),Math.cos(r2(sa))],LEN.shin*shinK);
   }
-  // arms
-  for(const s of ["L","R"]){
-    let T;
-    if(P.db){ const c=add(neck,P.db,1); T = front? [c[0]+(s==="L"?-5:5),c[1]] : c; }
-    else T=add(sh[s],P.arms[s],1);
-    const [e,h]=ik(sh[s],T,LEN.upper,LEN.fore,A.poles[s]);
-    J.elb[s]=e; J.hand[s]=h;
-  }
   // grounding + anchoring (translate whole figure)
   let dx=0, dy=0;
   if(A.ground){
@@ -385,6 +477,15 @@ function solve(A,P){
     if(A.anchor==="L") dx=A.anchorX-J.foot.L[0];
     else if(A.anchor==="R") dx=A.anchorX-J.foot.R[0];
     else if(A.anchor==="mid") dx=A.anchorX-(J.foot.L[0]+J.foot.R[0])/2;
+  }
+  // arms (P.hands = fixed point on screen, e.g. hands planted on the floor)
+  for(const s of ["L","R"]){
+    let T;
+    if(P.hands) T=[P.hands[0]-dx,P.hands[1]-dy]; else
+    if(P.db){ const c=add(neck,P.db,1); T = front? [c[0]+(s==="L"?-5:5),c[1]] : c; }
+    else T=add(sh[s],P.arms[s],1);
+    const [e,h]=ik(sh[s],T,LEN.upper,LEN.fore,A.poles[s]);
+    J.elb[s]=e; J.hand[s]=h;
   }
   if(dx||dy){
     const mv=p=>{p[0]+=dx;p[1]+=dy;};
@@ -413,11 +514,13 @@ function figureSVG(A,J){
   const front=A.view==="front";
   let s="";
   // floor shadow
-  if(A.ground){
+  if(A.shadow) s+=`<ellipse cx="${A.shadow[0]}" cy="${GROUND}" rx="${A.shadow[1]}" ry="5" fill="rgba(0,0,0,.45)"/>`;
+  else if(A.ground){
     const cx=(J.foot.L[0]+J.foot.R[0])/2, w=Math.abs(J.foot.L[0]-J.foot.R[0])/2+22;
     s+=`<ellipse cx="${cx.toFixed(1)}" cy="${GROUND}" rx="${w.toFixed(1)}" ry="5" fill="rgba(0,0,0,.45)"/>`;
   } else s+=`<ellipse cx="120" cy="${GROUND}" rx="80" ry="5" fill="rgba(0,0,0,.45)"/>`;
   // props
+  if(A.props==="mat") s+=ln([28,GROUND+2],[212,GROUND+2],4,"#34363b");
   if(A.props==="incline"){
     const back=[-J.perp[0],-J.perp[1]];
     const b1=[J.pel[0]+back[0]*10-6,J.pel[1]+back[1]*10], b2=[J.neck[0]+back[0]*10+J.dir[0]*8,J.neck[1]+back[1]*10+J.dir[1]*8];
@@ -520,7 +623,7 @@ const store={
   get(k,d){try{const v=localStorage.getItem("ip_"+k);return v?JSON.parse(v):d;}catch(e){return d;}},
   set(k,v){try{localStorage.setItem("ip_"+k,JSON.stringify(v));}catch(e){}}
 };
-let settings=Object.assign({unit:"kg",sound:true,vib:true,rest:0},store.get("settings",{}));
+let settings=Object.assign({unit:"kg",sound:true,vib:true,rest:0,routine:"dumbbell",level:1},store.get("settings",{}));
 let history=store.get("history",[]);
 let active=store.get("active",null);
 const saveAll=()=>{store.set("settings",settings);store.set("history",history);store.set("active",active);};
@@ -531,7 +634,7 @@ const saveAll=()=>{store.set("settings",settings);store.set("history",history);s
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const fmtW=w=>(Math.round(w*10)/10)+"";
-const restSec=i=>settings.rest||EX[i].rest;
+const restSec=i=>RT.circuit?EX[i].rest:(settings.rest||EX[i].rest);
 const fmtT=s=>{s=Math.max(0,Math.ceil(s));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0");};
 const step=()=>settings.unit==="kg"?1:2.5;
 function toast(msg){const t=document.createElement("div");t.className="toast";t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),1800);}
@@ -551,7 +654,7 @@ function beep(freq=880,dur=.12,vol=.25){
 document.addEventListener("pointerdown",()=>{ if(!actx&&settings.sound){ try{actx=new (window.AudioContext||window.webkitAudioContext)();}catch(e){} } },{once:true});
 
 function lastLogFor(i){
-  for(let h=history.length-1;h>=0;h--){ const l=history[h].log[i]; if(l&&l.length) return l; }
+  for(let h=history.length-1;h>=0;h--){ const l=history[h].log[i]; if(l&&l.length&&routineOf(history[h])===RT) return l; }
   return null;
 }
 function suggestion(i){
@@ -560,7 +663,11 @@ function suggestion(i){
   const allTop=l.length>=E.sets && l.every(x=>x.r>=E.hi && x.w>=topW);
   return {last:l, topW, up: allTop ? topW+step()*(settings.unit==="kg"?2:2) : null};
 }
-function volumeOf(log){ let v=0; log.forEach((sets,i)=>sets.forEach(s=>v+=s.w*s.r*(EX[i].perSide?2:1))); return Math.round(v); }
+function volumeOf(log){ let v=0; log.forEach((sets,i)=>sets.forEach(s=>v+=s.w*s.r*(EX_DUMBBELL[i].perSide?2:1))); return Math.round(v); }
+const repsOf=h=>h.log.reduce((a,l,i)=>a+(exOf(h)[i].timed?0:l.reduce((b,x)=>b+x.r,0)),0);
+// third number on a session: volume for weights, total reps for bodyweight
+const scoreOf=h=>routineOf(h).bodyweight?[repsOf(h),"Reps"]:[volumeOf(h.log).toLocaleString(),"Volume "+h.unit];
+const setTxt=(E,x)=>RT.bodyweight?x.r+(E.timed?" s":""):fmtW(x.w)+"×"+x.r;
 function setsOf(log){ return log.reduce((a,s)=>a+s.length,0); }
 function streak(){
   if(!history.length) return 0;
@@ -595,8 +702,8 @@ function hudHTML(i,big,speed){
   return `<div class="hud ${big?"big":""}">
     <div class="bars">${E.bars.map(b=>`<div class="bl">${b[0]}</div><div class="bt"><div class="bf" style="width:calc(${Math.round(b[1]*100)}% - 4px)"></div></div>`).join("")}</div>
     <div class="frame">${frameSVG()}
-      <svg class="fig" viewBox="0 -2 240 180" data-anim="${i}" data-speed="${speed||1}"></svg>
-      <div class="stats">SETS <b>| ${E.sets}</b><br>REPS <b>| ${esc(E.reps)}</b><br>REST <b>| ${Math.round(restSec(i)/60*10)/10} min</b></div>
+      <svg class="fig" viewBox="0 -2 240 180" data-anim="${animOf(i)}" data-speed="${speed||1}"></svg>
+      <div class="stats">${RT.circuit?"ROUNDS":"SETS"} <b>| ${E.sets}</b><br>${E.timed?"HOLD":"REPS"} <b>| ${esc(E.reps)}</b><br>REST <b>| ${Math.round(restSec(i)/60*10)/10} min</b></div>
     </div>
     <div class="cap">${i+1}. ${esc(E.name)}</div>
   </div>`;
@@ -612,10 +719,13 @@ function cuesHTML(i,open){
    SCREENS
    ================================================================ */
 let screen="home", screenArg=null;
+const RESUME=a=>routineOf(a).circuit?`round ${a.set+1}`:`${a.ex+1}/${exOf(a).length}`;
 function go(s,arg){ screen=s; screenArg=arg; render(); $("#view").scrollTop=0; }
 
 function render(){
   const v=$("#view");
+  clearHold();
+  useRoutine(screen==="workout"&&active?active:(screen==="finish"||screen==="session")?history[screenArg]:settings);
   $("#nav").classList.toggle("hide",["workout","preview","finish"].includes(screen));
   document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.go===screen));
   ({home:renderHome,preview:renderPreview,workout:renderWorkout,finish:renderFinish,history:renderHistory,session:renderSession,settings:renderSettings})[screen](v);
@@ -625,30 +735,40 @@ function render(){
 function renderHome(v){
   const total=EX.reduce((a,e)=>a+e.sets,0);
   const last=history[history.length-1];
+  const mine=active&&routineOf(active)===RT, today=new Date().getDay();
+  const mins=RT.circuit?Math.round((total*30+(EX[0].sets-1)*EX[0].rest)/60):Math.round(EX.reduce((a,e,i)=>a+e.sets*(restSec(i)+45),0)/60);
   v.innerHTML=`
   <div class="top"><h1>IRON <b>PROTOCOL</b></h1></div>
+  <div class="wrap" style="margin-bottom:12px"><div class="seg pick">${Object.values(ROUTINES).map(r=>`<button data-rt="${r.id}" class="${r===RT?"on":""}">${r.tab}</button>`).join("")}</div></div>
   <div class="hero">
-    <div class="k">// FULL-BODY DUMBBELL</div>
-    <h2>Real-life<br>physique protocol</h2>
-    <p>6 moves · ${total} sets · about ${Math.round(EX.reduce((a,e)=>a+e.sets*(restSec(EX.indexOf(e))+45),0)/60)} min. Do the exercises in this order, rest ${fmtT(restSec(0))} between sets.</p>
+    <div class="k">${RT.kick}</div>
+    <h2>${RT.title}</h2>
+    <p>${RT.circuit
+      ?`${EX.length} moves · ${EX[0].sets} rounds · about ${mins} min. Do all ${EX.length} moves back to back, then rest ${fmtT(restSec(0))} before the next round.`
+      :`${EX.length} moves · ${total} sets · about ${mins} min. Do the exercises in this order, rest ${fmtT(restSec(0))} between sets.`}</p>
+    ${RT.days?`<div class="days">${[1,2,3,4,5,6,0].map(d=>`<span class="${RT.days(settings.level).includes(d)?"on":""} ${d===today?"now":""}">${"SMTWTFS"[d]}</span>`).join("")}</div>`:""}
+    ${RT.levels?`<div class="seg pick" style="margin-top:10px">${[[1,"Level 1"],[2,"Level 2"]].map(l=>`<button data-lv="${l[0]}" class="${settings.level===l[0]?"on":""}">${l[1]}</button>`).join("")}</div>
+    <p style="margin-top:8px">${settings.level===2?"Level 2: +2 reps on each move, 30 s plank, 4 days a week.":"Level 1: 3 days a week. Move up when every round feels comfortable."}</p>`:""}
     <div class="chips">
       <div class="chip"><div class="v">${history.length}</div><div class="l">Workouts</div></div>
       <div class="chip"><div class="v">${streak()}<small style="font-size:12px;color:var(--mut)"> wk</small></div><div class="l">Streak</div></div>
       <div class="chip"><div class="v" style="font-size:${last?15:20}px;line-height:1.55">${last?ago(last.end):"—"}</div><div class="l">Last</div></div>
     </div>
   </div>
-  ${active?`<div class="wrap" style="margin-bottom:6px"><button class="btn" id="resume">▶ Resume workout · ${active.ex+1}/6</button></div>`:""}
+  ${active?`<div class="wrap" style="margin-bottom:6px"><button class="btn" id="resume">▶ Resume ${mine?"":esc(routineOf(active).tab.toLowerCase())+" "}workout · ${RESUME(active)}</button></div>`:""}
   <div class="sec">The workout · in order</div>
   ${EX.map((e,i)=>{const sg=suggestion(i);return `
     <button class="ex" data-prev="${i}">
-      <div class="thumb"><svg viewBox="0 -2 240 180" data-anim="${i}" data-speed=".8"></svg></div>
+      <div class="thumb"><svg viewBox="0 -2 240 180" data-anim="${animOf(i)}" data-speed=".8"></svg></div>
       <div><div class="n">0${i+1}</div><div class="t">${esc(e.name)}</div>
-      <div class="s"><b>${e.sets} × ${esc(e.reps)}</b> · rest ${fmtT(restSec(i))}${sg?` · last ${fmtW(sg.topW)} ${settings.unit}`:""}</div></div>
+      <div class="s"><b>${e.sets} × ${esc(e.reps)}</b> ${RT.circuit?"":` · rest ${fmtT(restSec(i))}`}${sg&&!RT.bodyweight?` · last ${fmtW(sg.topW)} ${settings.unit}`:""}</div></div>
       <svg class="arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M9 6l6 6-6 6"/></svg>
     </button>`;}).join("")}
   <div class="wrap" style="margin-top:14px">${active
      ?`<button class="btn ghost" id="restart">Start over</button>`
      :`<button class="btn" id="start">Start workout</button>`}</div>`;
+  v.querySelectorAll("[data-rt]").forEach(b=>b.onclick=()=>{settings.routine=b.dataset.rt;saveAll();render();});
+  v.querySelectorAll("[data-lv]").forEach(b=>b.onclick=()=>{settings.level=+b.dataset.lv;saveAll();render();});
   v.querySelectorAll("[data-prev]").forEach(b=>b.onclick=()=>go("preview",+b.dataset.prev));
   const st=$("#start"); if(st) st.onclick=startWorkout;
   const rs=$("#resume"); if(rs) rs.onclick=()=>go("workout");
@@ -659,23 +779,24 @@ function renderPreview(v){
   const i=screenArg, E=EX[i];
   v.innerHTML=`
   <div class="top"><button class="iconbtn" id="back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M15 6l-6 6 6 6"/></svg></button>
-    <h1>EXERCISE <b>${i+1}/6</b></h1>
+    <h1>EXERCISE <b>${i+1}/${EX.length}</b></h1>
     <button class="iconbtn" id="pv" ${i===0?"disabled style='opacity:.3'":""}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M15 6l-6 6 6 6"/></svg></button>
-    <button class="iconbtn" id="nx" ${i===5?"disabled style='opacity:.3'":""}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M9 6l6 6-6 6"/></svg></button></div>
+    <button class="iconbtn" id="nx" ${i===EX.length-1?"disabled style='opacity:.3'":""}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M9 6l6 6-6 6"/></svg></button></div>
   ${hudHTML(i,true)}
   ${cuesHTML(i,true)}
   <div class="wrap" style="margin-top:16px"><button class="btn" id="go">${active?"Back to workout":"Start workout"}</button></div>`;
   $("#back").onclick=()=>go("home");
   $("#pv").onclick=()=>{ if(i>0) go("preview",i-1); };
-  $("#nx").onclick=()=>{ if(i<5) go("preview",i+1); };
+  $("#nx").onclick=()=>{ if(i<EX.length-1) go("preview",i+1); };
   $("#go").onclick=()=>active?go("workout"):startWorkout();
 }
 
 function startWorkout(){
-  active={start:Date.now(),ex:0,set:0,log:EX.map(()=>[]),restEnd:0,restTotal:0,w:{},r:{}};
+  active={routine:RT.id,level:RT.levels?settings.level:1,start:Date.now(),ex:0,set:0,log:EX.map(()=>[]),restEnd:0,restTotal:0,w:{},r:{}};
   saveAll(); go("workout");
 }
 function curW(i){
+  if(RT.bodyweight) return 0;
   if(active.w[i]!=null) return active.w[i];
   const sg=suggestion(i);
   if(sg) return sg.up||sg.topW;
@@ -690,36 +811,42 @@ function renderWorkout(v){
   const done=active.log[i];
   v.innerHTML=`
   <div class="top"><button class="iconbtn" id="end"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-    <h1>EXERCISE <b>${i+1}/6</b></h1><span style="font-family:var(--mono);font-size:12px;color:var(--mut)" id="elapsed"></span></div>
+    <h1>EXERCISE <b>${i+1}/${EX.length}</b></h1><span style="font-family:var(--mono);font-size:12px;color:var(--mut)" id="elapsed"></span></div>
   <div class="prog">${EX.map((_,k)=>`<i class="${k<i?"done":k===i?"cur":""}"></i>`).join("")}</div>
   ${hudHTML(i,true)}
   <div class="card">
-    <div class="sethead"><div class="a">SET ${s+1} <span>/ ${E.sets}</span></div><div class="b">TARGET ${esc(E.reps)}</div></div>
-    <div class="steppers">
-      <div class="stp"><div class="l">Weight (${settings.unit})${E.perSide&&i!==5?"":""}</div><div class="c"><button data-d="w-">−</button><div class="v" id="wv">${fmtW(curW(i))}</div><button data-d="w+">+</button></div></div>
-      <div class="stp"><div class="l">Reps${E.perSide?" / side":""}</div><div class="c"><button data-d="r-">−</button><div class="v" id="rv">${curR(i)}</div><button data-d="r+">+</button></div></div>
+    <div class="sethead"><div class="a">${RT.circuit?"ROUND":"SET"} ${s+1} <span>/ ${E.sets}</span></div><div class="b">TARGET ${esc(E.reps)}</div></div>
+    <div class="steppers" ${RT.bodyweight?`style="grid-template-columns:1fr"`:""}>
+      ${RT.bodyweight?"":`<div class="stp"><div class="l">Weight (${settings.unit})</div><div class="c"><button data-d="w-">−</button><div class="v" id="wv">${fmtW(curW(i))}</div><button data-d="w+">+</button></div></div>`}
+      <div class="stp"><div class="l">${E.timed?"Seconds":"Reps"}${E.perSide?" / side":""}</div><div class="c"><button data-d="r-">−</button><div class="v" id="rv">${curR(i)}</div><button data-d="r+">+</button></div></div>
     </div>
-    <div class="hint">${sg?`Last time: <b>${sg.last.map(x=>fmtW(x.w)+"×"+x.r).join(", ")}</b>${sg.up?`<br><span class="up">▲ You hit the top of the range. Go for ${fmtW(sg.up)} ${settings.unit} today.</span>`:""}`
+    <div class="hint">${RT.bodyweight?(sg?`Last time: <b>${sg.last.map(x=>setTxt(E,x)).join(", ")}</b>`:E.timed?"Start the timer when you're in position. It logs the hold for you.":"Slow, clean reps. Log what you actually did.")
+      :sg?`Last time: <b>${sg.last.map(x=>fmtW(x.w)+"×"+x.r).join(", ")}</b>${sg.up?`<br><span class="up">▲ You hit the top of the range. Go for ${fmtW(sg.up)} ${settings.unit} today.</span>`:""}`
       :`First time logging this one. Pick a weight you can do for ${esc(E.reps)} with 1–2 reps left in the tank.`}</div>
-    <button class="btn" id="done">✓ Set done</button>
-    <div class="done-sets">${Array.from({length:E.sets},(_,k)=>done[k]?`<span class="ds">S${k+1} ${fmtW(done[k].w)}×${done[k].r}</span>`:`<span class="ds todo">S${k+1} —</span>`).join("")}</div>
+    ${E.timed?`<button class="btn" id="hold">▶ Start ${curR(i)} s timer</button><button class="btn ghost" id="done" style="margin-top:8px">✓ Done without timer</button>`
+      :`<button class="btn" id="done">✓ ${RT.circuit?"Done, next move":"Set done"}</button>`}
+    <div class="done-sets">${Array.from({length:E.sets},(_,k)=>{const x=RT.circuit?done.find(q=>q.rd===k):done[k], n=(RT.circuit?"R":"S")+(k+1);
+      return x?`<span class="ds">${n} ${RT.bodyweight?setTxt(E,x):fmtW(x.w)+"×"+x.r}</span>`:`<span class="ds todo">${n} —</span>`;}).join("")}</div>
     <div class="linkrow">
-      <button class="link" id="undo" ${!done.length&&!(i>0)?"style='visibility:hidden'":""}>↶ Undo last set</button>
-      <button class="link g" id="skip">${i<5?"Skip exercise →":"Finish workout →"}</button>
+      <button class="link" id="undo" ${(RT.circuit?!setsOf(active.log):!done.length&&!(i>0))?"style='visibility:hidden'":""}>↶ Undo last set</button>
+      <button class="link g" id="skip">${isLast()?"Finish workout →":"Skip exercise →"}</button>
     </div>
   </div>
   ${cuesHTML(i,false)}`;
   v.querySelectorAll("[data-d]").forEach(b=>b.onclick=()=>{
     const d=b.dataset.d;
     if(d[0]==="w"){ active.w[i]=Math.max(0,Math.round((curW(i)+(d[1]==="+"?step():-step()))*10)/10); $("#wv").textContent=fmtW(active.w[i]); }
-    else { active.r[i]=Math.max(0,curR(i)+(d[1]==="+"?1:-1)); $("#rv").textContent=active.r[i]; }
+    else { active.r[i]=Math.max(0,curR(i)+(d[1]==="+"?1:-1)); $("#rv").textContent=active.r[i]; const hb=$("#hold"); if(hb){ clearHold(); hb.textContent="▶ Start "+active.r[i]+" s timer"; } }
     saveAll(); vibrate(8);
   });
   $("#done").onclick=setDone;
+  const hb=$("#hold"); if(hb) hb.onclick=()=>toggleHold(i,hb);
   $("#undo").onclick=undoSet;
   $("#skip").onclick=()=>{
-    if(i<5){ active.ex++; active.set=0; saveAll(); render(); }
-    else finishWorkout();
+    if(isLast()) return finishWorkout();
+    if(RT.circuit){ if(i<EX.length-1) active.ex++; else { active.ex=0; active.set++; } }
+    else { active.ex++; active.set=0; }
+    saveAll(); render();
   };
   $("#end").onclick=()=>confirmSheet("End workout?","Save what you've done so far, or discard this session.","Save & finish",finishWorkout,"Discard",()=>{active=null;saveAll();go("home");});
   tickElapsed();
@@ -731,15 +858,41 @@ function tickElapsed(){
   const f=()=>{const e=$("#elapsed"); if(!e||!active){clearInterval(elapsedTimer);return;} e.textContent=fmtT((Date.now()-active.start)/1000);};
   f(); elapsedTimer=setInterval(f,1000);
 }
+// last stop of the workout: circuits also need to be on the final round
+const isLast=()=>active.ex===EX.length-1&&(!RT.circuit||active.set>=EX[active.ex].sets-1);
+let holdTimer=0;
+function clearHold(){ clearInterval(holdTimer); holdTimer=0; }
+function toggleHold(i,btn){
+  if(holdTimer){ clearHold(); btn.textContent="▶ Start "+curR(i)+" s timer"; return; }
+  const end=Date.now()+curR(i)*1000; let lastSec=-1;
+  beep(880,.12,.2); vibrate(40);
+  const f=()=>{
+    const left=(end-Date.now())/1000, sec=Math.ceil(left);
+    if(left<=0){ clearHold(); beep(1320,.45,.3); vibrate(400); setDone(); return; }
+    if(sec!==lastSec){ if(sec<=3) beep(880,.09,.2); btn.textContent="■ Hold… "+sec+" s (tap to stop)"; lastSec=sec; }
+  };
+  holdTimer=setInterval(f,100); f();
+}
+function circuitDone(i,E){
+  active.log[i].push({w:0,r:curR(i),rd:active.set});
+  vibrate(30); beep(660,.08,.15);
+  if(isLast()){ finishWorkout(); return; }
+  if(i<EX.length-1){ active.ex++; saveAll(); render(); $("#view").scrollTop=0; return; }
+  active.ex=0; active.set++;
+  active.restTotal=restSec(i); active.restEnd=Date.now()+active.restTotal*1000;
+  active.restMsg={k:"UP NEXT",t:"Round "+(active.set+1)+" of "+E.sets,s:"Starts with "+EX[0].reps+" × "+EX[0].name};
+  saveAll(); render();
+}
 function setDone(){
   const i=active.ex, E=EX[i];
+  if(RT.circuit) return circuitDone(i,E);
   active.log[i].push({w:curW(i),r:curR(i)});
   active.w[i]=curW(i);
   vibrate(30); beep(660,.08,.15);
   active.set++;
   let msg;
   if(active.set>=E.sets){
-    if(i===5){ finishWorkout(); return; }
+    if(i===EX.length-1){ finishWorkout(); return; }
     active.ex++; active.set=0;
     msg={k:"UP NEXT",t:(active.ex+1)+". "+EX[active.ex].name,s:EX[active.ex].sets+" × "+EX[active.ex].reps};
   } else msg={k:"UP NEXT",t:"Set "+(active.set+1)+" of "+E.sets,s:E.name};
@@ -747,6 +900,13 @@ function setDone(){
   saveAll(); render();
 }
 function undoSet(){
+  if(RT.circuit){
+    let bi=-1, br=-1;
+    active.log.forEach((l,k)=>l.forEach(x=>{ if(x.rd>=br){ br=x.rd; bi=k; } }));
+    if(bi<0) return;
+    active.log[bi].pop(); active.ex=bi; active.set=br; active.restEnd=0;
+    saveAll(); render(); toast("Last move removed"); return;
+  }
   let i=active.ex;
   if(!active.log[i].length && i>0){ i--; }
   if(!active.log[i].length) return;
@@ -786,12 +946,12 @@ function finishWorkout(){
   clearInterval(restTimer); closeOverlay();
   if(!active) return go("home");
   if(!setsOf(active.log)){ active=null; saveAll(); toast("Nothing logged — session discarded"); return go("home"); }
-  const h={start:active.start,end:Date.now(),log:active.log,unit:settings.unit};
+  const h={start:active.start,end:Date.now(),log:active.log,unit:settings.unit,routine:active.routine||"dumbbell",level:active.level||1};
   history.push(h); active=null; saveAll();
   go("finish",history.length-1);
 }
 function sessionTable(h){
-  return `<div class="tbl">${EX.map((e,i)=>`<div class="r"><div class="nm">${i+1}. ${esc(e.name)}</div><div class="sets">${(h.log[i]||[]).length?h.log[i].map(x=>fmtW(x.w)+"×"+x.r).join("<br>"):"skipped"}</div></div>`).join("")}</div>`;
+  return `<div class="tbl">${EX.map((e,i)=>`<div class="r"><div class="nm">${i+1}. ${esc(e.name)}</div><div class="sets">${(h.log[i]||[]).length?h.log[i].map(x=>setTxt(e,x)).join("<br>"):"skipped"}</div></div>`).join("")}</div>`;
 }
 function renderFinish(v){
   const h=history[screenArg];
@@ -801,7 +961,7 @@ function renderFinish(v){
   <div class="grid3">
     <div class="chip"><div class="v">${fmtT((h.end-h.start)/1000)}</div><div class="l">Time</div></div>
     <div class="chip"><div class="v">${setsOf(h.log)}</div><div class="l">Sets</div></div>
-    <div class="chip"><div class="v">${volumeOf(h.log).toLocaleString()}</div><div class="l">Volume ${h.unit}</div></div>
+    <div class="chip"><div class="v">${scoreOf(h)[0]}</div><div class="l">${scoreOf(h)[1]}</div></div>
   </div>
   ${sessionTable(h)}
   <div class="wrap" style="margin-top:16px"><button class="btn" id="home">Done</button></div>`;
@@ -810,8 +970,8 @@ function renderFinish(v){
 function renderHistory(v){
   v.innerHTML=`<div class="top"><h1>HISTORY</h1></div>
   ${history.length?history.slice().reverse().map((h,k)=>{const idx=history.length-1-k;const d=new Date(h.end);
-    return `<button class="hist" data-h="${idx}"><div class="d">${d.toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric"})} · ${d.toLocaleTimeString(undefined,{hour:"numeric",minute:"2-digit"})}</div>
-    <div class="m">${fmtT((h.end-h.start)/1000)} · ${setsOf(h.log)} sets · ${volumeOf(h.log).toLocaleString()} ${h.unit}</div></button>`;}).join("")
+    return `<button class="hist" data-h="${idx}"><div class="d">${d.toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric"})} · ${d.toLocaleTimeString(undefined,{hour:"numeric",minute:"2-digit"})} · ${routineOf(h).tab}</div>
+    <div class="m">${fmtT((h.end-h.start)/1000)} · ${setsOf(h.log)} sets · ${routineOf(h).bodyweight?repsOf(h)+" reps":volumeOf(h.log).toLocaleString()+" "+h.unit}</div></button>`;}).join("")
   :`<div class="empty">No workouts yet.<br>Finish your first session and it'll show up here.</div>`}`;
   v.querySelectorAll("[data-h]").forEach(b=>b.onclick=()=>go("session",+b.dataset.h));
 }
@@ -821,7 +981,7 @@ function renderSession(v){
   <div class="grid3" style="margin-top:4px">
     <div class="chip"><div class="v">${fmtT((h.end-h.start)/1000)}</div><div class="l">Time</div></div>
     <div class="chip"><div class="v">${setsOf(h.log)}</div><div class="l">Sets</div></div>
-    <div class="chip"><div class="v">${volumeOf(h.log).toLocaleString()}</div><div class="l">Volume ${h.unit}</div></div>
+    <div class="chip"><div class="v">${scoreOf(h)[0]}</div><div class="l">${scoreOf(h)[1]}</div></div>
   </div>
   ${sessionTable(h)}
   <div class="wrap" style="margin-top:16px"><button class="btn danger" id="del">Delete this workout</button></div>`;
@@ -832,7 +992,7 @@ function renderSettings(v){
   const restOpts=[[0,"Program"],[60,"1:00"],[90,"1:30"],[120,"2:00"],[180,"3:00"]];
   v.innerHTML=`<div class="top"><h1>SETTINGS</h1></div>
   <div class="set"><div class="l">Units</div><div class="seg">${["kg","lb"].map(u=>`<button data-unit="${u}" class="${settings.unit===u?"on":""}">${u}</button>`).join("")}</div></div>
-  <div class="set"><div class="l">Rest between sets<small>Program default is 2:00</small></div></div>
+  <div class="set"><div class="l">Rest between sets<small>Dumbbell routine only. Program default is 2:00</small></div></div>
   <div class="set" style="padding-top:0"><div class="seg" style="width:100%;justify-content:space-between">${restOpts.map(o=>`<button data-rest="${o[0]}" class="${settings.rest===o[0]?"on":""}">${o[1]}</button>`).join("")}</div></div>
   <div class="set"><div class="l">Sound<small>Countdown beeps at the end of rest</small></div><button class="tog ${settings.sound?"on":""}" data-tog="sound"></button></div>
   <div class="set last"><div class="l">Vibration</div><button class="tog ${settings.vib?"on":""}" data-tog="vib"></button></div>
@@ -841,7 +1001,7 @@ function renderSettings(v){
   v.querySelectorAll("[data-unit]").forEach(b=>b.onclick=()=>{settings.unit=b.dataset.unit;saveAll();render();});
   v.querySelectorAll("[data-rest]").forEach(b=>b.onclick=()=>{settings.rest=+b.dataset.rest;saveAll();render();});
   v.querySelectorAll("[data-tog]").forEach(b=>b.onclick=()=>{settings[b.dataset.tog]=!settings[b.dataset.tog];saveAll();render();});
-  $("#reset").onclick=()=>confirmSheet("Erase everything?","All workout history and settings will be deleted.","Erase",()=>{history=[];active=null;settings={unit:"kg",sound:true,vib:true,rest:0};saveAll();go("home");});
+  $("#reset").onclick=()=>confirmSheet("Erase everything?","All workout history and settings will be deleted.","Erase",()=>{history=[];active=null;settings={unit:"kg",sound:true,vib:true,rest:0,routine:"dumbbell",level:1};saveAll();go("home");});
 }
 function confirmSheet(title,text,okLabel,ok,altLabel,alt){
   const m=document.createElement("div"); m.className="modal";
