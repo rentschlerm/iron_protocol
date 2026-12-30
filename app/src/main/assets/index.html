@@ -315,6 +315,20 @@ const FOOD = [
   ["Micros",[["Red meat","Iron, B12"],["Salmon","Vitamin D"],["Oysters","Zinc"],["Eggs","Choline"],["Spinach","Folate"],["Greek yogurt","Calcium"]]]
 ];
 
+/* Bulk vs cut meals (Narujfits reel) */
+const MEALS = {
+  bulk:[["Breakfast",["Whole eggs","Orange juice","White rice"]],
+        ["Lunch",["White rice","Steak","Broccoli","Milk"]],
+        ["Pre-workout",["Banana","Honey","Sugar"]],
+        ["Post-workout",["Protein powder","Milk","Banana"]],
+        ["Dinner",["Ground beef","White rice","Blueberries"]]],
+  cut:[["Breakfast",["Egg whites","Water","Black rice"]],
+       ["Lunch",["Sweet potato","Grilled chicken","Broccoli","Water"]],
+       ["Pre-workout",["Rice cakes","Honey","Sugar"]],
+       ["Post-workout",["Protein powder","Water","Banana"]],
+       ["Dinner",["Tuna","Broccoli","Blueberries"]]]
+};
+
 const ROUTINES = {
   dumbbell:{id:"dumbbell",tab:"Dumbbell",kick:"// FULL-BODY DUMBBELL",title:"Real-life<br>physique protocol",ex:()=>EX_DUMBBELL},
   home:{id:"home",tab:"No equipment",kick:"// NO EQUIPMENT · AT HOME",title:"30-day<br>home circuit",ex:EX_HOME,
@@ -638,7 +652,7 @@ const store={
   get(k,d){try{const v=localStorage.getItem("ip_"+k);return v?JSON.parse(v):d;}catch(e){return d;}},
   set(k,v){try{localStorage.setItem("ip_"+k,JSON.stringify(v));}catch(e){}}
 };
-let settings=Object.assign({unit:"kg",sound:true,vib:true,rest:0,routine:"dumbbell",level:1},store.get("settings",{}));
+let settings=Object.assign({unit:"kg",sound:true,vib:true,rest:0,routine:"dumbbell",level:1,food:"bulk"},store.get("settings",{}));
 let history=store.get("history",[]);
 let active=store.get("active",null);
 const saveAll=()=>{store.set("settings",settings);store.set("history",history);store.set("active",active);};
@@ -983,8 +997,13 @@ function renderFinish(v){
   $("#home").onclick=()=>go("home");
 }
 function renderFood(v){
+  const tab=settings.food, list=MEALS[tab]||FOOD;
+  const note={bulk:"A day of eating to gain size.",cut:"The same day, swapped for leaner picks."}[tab]||"Whole-food picks to build your own meals from.";
   v.innerHTML=`<div class="top"><h1>FOOD <b>GUIDE</b></h1></div>
-  ${FOOD.map(([t,l])=>`<div class="food"><h3>${t}</h3><div class="fl">${l.map(f=>Array.isArray(f)?`<span>${esc(f[0])} <i>${esc(f[1])}</i></span>`:`<span>${esc(f)}</span>`).join("")}</div></div>`).join("")}`;
+  <div class="wrap"><div class="seg pick">${[["bulk","Bulk"],["cut","Cut"],["list","Food list"]].map(t=>`<button data-food="${t[0]}" class="${tab===t[0]?"on":""}">${t[1]}</button>`).join("")}</div>
+  <p style="color:var(--mut);font-size:13.5px;margin:10px 2px 12px">${note}</p></div>
+  ${list.map(([t,l])=>`<div class="food"><h3>${t}</h3><div class="fl">${l.map(f=>Array.isArray(f)?`<span>${esc(f[0])} <i>${esc(f[1])}</i></span>`:`<span>${esc(f)}</span>`).join("")}</div></div>`).join("")}`;
+  v.querySelectorAll("[data-food]").forEach(b=>b.onclick=()=>{settings.food=b.dataset.food;saveAll();render();});
 }
 function renderHistory(v){
   v.innerHTML=`<div class="top"><h1>HISTORY</h1></div>
@@ -1020,7 +1039,7 @@ function renderSettings(v){
   v.querySelectorAll("[data-unit]").forEach(b=>b.onclick=()=>{settings.unit=b.dataset.unit;saveAll();render();});
   v.querySelectorAll("[data-rest]").forEach(b=>b.onclick=()=>{settings.rest=+b.dataset.rest;saveAll();render();});
   v.querySelectorAll("[data-tog]").forEach(b=>b.onclick=()=>{settings[b.dataset.tog]=!settings[b.dataset.tog];saveAll();render();});
-  $("#reset").onclick=()=>confirmSheet("Erase everything?","All workout history and settings will be deleted.","Erase",()=>{history=[];active=null;settings={unit:"kg",sound:true,vib:true,rest:0,routine:"dumbbell",level:1};saveAll();go("home");});
+  $("#reset").onclick=()=>confirmSheet("Erase everything?","All workout history and settings will be deleted.","Erase",()=>{history=[];active=null;settings={unit:"kg",sound:true,vib:true,rest:0,routine:"dumbbell",level:1,food:"bulk"};saveAll();go("home");});
 }
 function confirmSheet(title,text,okLabel,ok,altLabel,alt){
   const m=document.createElement("div"); m.className="modal";

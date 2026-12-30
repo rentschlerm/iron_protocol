@@ -38,7 +38,7 @@ Every push to `main` rebuilds the APK with GitHub Actions and replaces the file 
 - Set logger: weight and reps per set, undo, skip
 - 2:00 rest timer with countdown beeps and vibration
 - Shows last session's numbers and tells you when to add weight
-- Food tab: whole-food picks for protein, carbs, fats, energy and micronutrients
+- Food tab: bulk and cut meals for a full day, plus a whole-food list by nutrient
 - Workout history with time, sets and volume; kg or lb
 
 ## Project layout
