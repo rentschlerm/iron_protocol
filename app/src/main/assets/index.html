@@ -167,6 +167,11 @@ nav.hide{display:none}
 .tog:after{content:"";position:absolute;width:24px;height:24px;border-radius:50%;background:#fff;top:3px;left:3px;transition:.2s}
 .tog.on{background:var(--g)}
 .tog.on:after{left:23px}
+.food{margin:0 16px 12px;padding:14px 16px 16px;background:var(--card,#101216);border:1px solid var(--line);border-radius:16px}
+.food h3{font-family:var(--cond);font-size:20px;letter-spacing:.04em;text-transform:uppercase;color:var(--g);margin-bottom:10px}
+.fl{display:flex;flex-wrap:wrap;gap:8px}
+.fl span{padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:#0b0c0e;font-size:14.5px;font-weight:600}
+.fl i{font-style:normal;font-weight:400;font-size:12.5px;color:var(--mut);margin-left:4px}
 .seg.pick button{flex:1;padding:10px 8px}
 .days{display:flex;gap:6px;margin-top:12px}
 .days span{flex:1;text-align:center;padding:7px 0;border-radius:8px;border:1px solid var(--line);color:var(--mut);font-family:var(--mono);font-size:12px}
@@ -180,6 +185,7 @@ nav.hide{display:none}
   <div id="view"></div>
   <nav id="nav">
     <button data-go="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg>Workout</button>
+    <button data-go="food"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3v18M4 3v5a3 3 0 0 0 6 0V3M17 21v-7M17 14c-2 0-3-2-3-5s1-6 3-6v11z"/></svg>Food</button>
     <button data-go="history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2"/></svg>History</button>
     <button data-go="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</button>
   </nav>
@@ -299,6 +305,15 @@ const EX_HOME = lvl => {
     }
   ];
 };
+
+/* Food guide (gym_rat_jared reel) */
+const FOOD = [
+  ["Protein",["Eggs","Greek yogurt","Fish","Lean beef","Chicken"]],
+  ["Carbs",["White rice","Quinoa","Sweet potatoes","Oats","Fruit","Potatoes"]],
+  ["Fats",["100% peanut butter","Avocado","Grass-fed butter","Olive oil","Pumpkin seeds","Chia seeds"]],
+  ["Energy",["Green tea",["Sea salt","Electrolytes"],"Black coffee","85%+ dark chocolate","Coconut water","Water","Sunlight"]],
+  ["Micros",[["Red meat","Iron, B12"],["Salmon","Vitamin D"],["Oysters","Zinc"],["Eggs","Choline"],["Spinach","Folate"],["Greek yogurt","Calcium"]]]
+];
 
 const ROUTINES = {
   dumbbell:{id:"dumbbell",tab:"Dumbbell",kick:"// FULL-BODY DUMBBELL",title:"Real-life<br>physique protocol",ex:()=>EX_DUMBBELL},
@@ -728,7 +743,7 @@ function render(){
   useRoutine(screen==="workout"&&active?active:(screen==="finish"||screen==="session")?history[screenArg]:settings);
   $("#nav").classList.toggle("hide",["workout","preview","finish"].includes(screen));
   document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.go===screen));
-  ({home:renderHome,preview:renderPreview,workout:renderWorkout,finish:renderFinish,history:renderHistory,session:renderSession,settings:renderSettings})[screen](v);
+  ({home:renderHome,preview:renderPreview,workout:renderWorkout,finish:renderFinish,food:renderFood,history:renderHistory,session:renderSession,settings:renderSettings})[screen](v);
   animateAll();
 }
 
@@ -966,6 +981,10 @@ function renderFinish(v){
   ${sessionTable(h)}
   <div class="wrap" style="margin-top:16px"><button class="btn" id="home">Done</button></div>`;
   $("#home").onclick=()=>go("home");
+}
+function renderFood(v){
+  v.innerHTML=`<div class="top"><h1>FOOD <b>GUIDE</b></h1></div>
+  ${FOOD.map(([t,l])=>`<div class="food"><h3>${t}</h3><div class="fl">${l.map(f=>Array.isArray(f)?`<span>${esc(f[0])} <i>${esc(f[1])}</i></span>`:`<span>${esc(f)}</span>`).join("")}</div></div>`).join("")}`;
 }
 function renderHistory(v){
   v.innerHTML=`<div class="top"><h1>HISTORY</h1></div>
